@@ -40,3 +40,7 @@ button {
   50% { transform: scale(1.06); }
 }
 .score-flash { animation: pulse-score 0.45s ease; }
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
