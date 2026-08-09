@@ -1,3 +1,344 @@
+import { useMemo, useState, type CSSProperties } from 'react'
+import { StatusBadge } from '../components/StatusBadge'
+import { useDemo } from '../store/DemoContext'
+import type { Platform, Post, PostStatus } from '../types'
+
+const DAY_LABELS = ['周一', '周二', '周三', '周四', '周五', '周六', '周日'] as const
+
+const FIXED_PLATFORMS: { platform: Platform; label: string }[] = [
+  { platform: 'wechat', label: '公众号' },
+  { platform: 'douyin', label: '抖音' },
+  { platform: 'xiaohongshu', label: '小红书' },
+  { platform: 'weibo', label: '微博' },
+  { platform: 'zhihu', label: '知乎' },
+  { platform: 'industry', label: '行业媒体' },
+]
+
+const STATUS_LABEL: Record<PostStatus, string> = {
+  draft: '草稿',
+  scheduled: '已排期',
+  published: '已发布',
+}
+
+function statusVariant(status: PostStatus): 'neutral' | 'warning' | 'success' {
+  if (status === 'published') return 'success'
+  if (status === 'scheduled') return 'warning'
+  return 'neutral'
+}
+
+const sectionStyle: CSSProperties = {
+  background: 'var(--color-surface)',
+  border: '1px solid var(--color-border)',
+  borderRadius: 8,
+  overflow: 'hidden',
+}
+
+const sectionHeaderStyle: CSSProperties = {
+  display: 'flex',
+  alignItems: 'center',
+  justifyContent: 'space-between',
+  padding: '14px 16px',
+  borderBottom: '1px solid var(--color-border)',
+}
+
+const smallBtnStyle: CSSProperties = {
+  padding: '4px 10px',
+  fontSize: 12,
+  fontWeight: 500,
+  border: '1px solid var(--color-border)',
+  borderRadius: 4,
+  background: 'var(--color-surface)',
+  color: 'var(--color-text)',
+}
+
+const primarySmallBtnStyle: CSSProperties = {
+  ...smallBtnStyle,
+  border: 'none',
+  background: 'var(--color-primary)',
+  color: '#fff',
+}
+
 export default function CampaignCalendar() {
-  return <h1 style={{ margin: 0, fontSize: 20, fontWeight: 600 }}>宣发日历</h1>
+  const { state, dispatch } = useDemo()
+  const { posts } = state
+  const [selectedDraftId, setSelectedDraftId] = useState<string | null>(null)
+
+  const platforms = useMemo(() => {
+    if (posts.length === 0) return FIXED_PLATFORMS
+    const seen = new Set<Platform>()
+    const fromPosts: { platform: Platform; label: string }[] = []
+    for (const p of posts) {
+      if (seen.has(p.platform)) continue
+      seen.add(p.platform)
+      fromPosts.push({ platform: p.platform, label: p.platformLabel })
+    }
+    return fromPosts.length > 0 ? fromPosts : FIXED_PLATFORMS
+  }, [posts])
+
+  const drafts = posts.filter((p) => p.status === 'draft')
+  const scheduledCount = posts.filter((p) => p.status === 'scheduled').length
+  const publishedCount = posts.filter((p) => p.status === 'published').length
+
+  const selectedDraft =
+    drafts.find((p) => p.id === selectedDraftId) ?? drafts[0] ?? null
+
+  const postAt = (platform: Platform, dayIndex: number): Post | undefined =>
+    posts.find((p) => p.platform === platform && p.dayIndex === dayIndex)
+
+  const schedule = (postId: string, dayIndex: number) => {
+    dispatch({ type: 'SCHEDULE_POST', postId, dayIndex })
+  }
+
+  const publish = (postId: string) => {
+    dispatch({ type: 'PUBLISH_POST', postId })
+  }
+
+  const handleEmptyCellClick = (dayIndex: number, platform: Platform) => {
+    if (!selectedDraft) return
+    if (selectedDraft.platform !== platform) return
+    schedule(selectedDraft.id, dayIndex)
+  }
+
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+        <div>
+          <h1 style={{ margin: 0, fontSize: 20, fontWeight: 600 }}>宣发日历</h1>
+          <p style={{ margin: '6px 0 0', fontSize: 13, color: 'var(--color-text-secondary)' }}>
+            将矩阵内容排入本周日程，并模拟发布到各平台
+          </p>
+        </div>
+        <StatusBadge variant={publishedCount > 0 ? 'success' : posts.length > 0 ? 'warning' : 'neutral'}>
+          {posts.length === 0
+            ? '暂无内容'
+            : `已排期 ${scheduledCount} · 已发布 ${publishedCount}`}
+        </StatusBadge>
+      </div>
+
+      {posts.length === 0 ? (
+        <section style={sectionStyle}>
+          <div
+            style={{
+              padding: '28px 16px',
+              textAlign: 'center',
+              fontSize: 13,
+              color: 'var(--color-text-secondary)',
+            }}
+          >
+            请先在「矩阵工坊」生成内容，再回到此处排期与发布
+          </div>
+        </section>
+      ) : (
+        <>
+          {drafts.length > 0 && (
+            <section style={sectionStyle}>
+              <div style={sectionHeaderStyle}>
+                <span style={{ fontSize: 15, fontWeight: 600 }}>待排期草稿</span>
+                <span style={{ fontSize: 13, color: 'var(--color-text-secondary)' }}>
+                  点击「排到周一」等按钮，或选中后点击网格空格
+                </span>
+              </div>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 0 }}>
+                {drafts.map((post) => {
+                  const isSelected = selectedDraft?.id === post.id
+                  return (
+                    <div
+                      key={post.id}
+                      onClick={() => setSelectedDraftId(post.id)}
+                      style={{
+                        display: 'flex',
+                        flexWrap: 'wrap',
+                        alignItems: 'center',
+                        gap: 10,
+                        padding: '12px 16px',
+                        borderBottom: '1px solid var(--color-border)',
+                        cursor: 'pointer',
+                        background: isSelected ? 'var(--color-primary-soft)' : undefined,
+                      }}
+                    >
+                      <span style={{ fontSize: 13, color: 'var(--color-text-secondary)', minWidth: 64 }}>
+                        {post.platformLabel}
+                      </span>
+                      <span style={{ fontSize: 14, fontWeight: 500, flex: 1, minWidth: 120 }}>
+                        {post.title}
+                      </span>
+                      <StatusBadge variant="neutral">草稿</StatusBadge>
+                      <div
+                        style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}
+                        onClick={(e) => e.stopPropagation()}
+                      >
+                        {DAY_LABELS.map((label, dayIndex) => (
+                          <button
+                            key={label}
+                            type="button"
+                            style={smallBtnStyle}
+                            onClick={() => schedule(post.id, dayIndex)}
+                          >
+                            排到{label}
+                          </button>
+                        ))}
+                        <button
+                          type="button"
+                          style={primarySmallBtnStyle}
+                          onClick={() => {
+                            if (post.dayIndex === undefined) {
+                              schedule(post.id, 1)
+                            }
+                            publish(post.id)
+                          }}
+                        >
+                          模拟发布
+                        </button>
+                      </div>
+                    </div>
+                  )
+                })}
+              </div>
+            </section>
+          )}
+
+          <section style={sectionStyle}>
+            <div style={sectionHeaderStyle}>
+              <span style={{ fontSize: 15, fontWeight: 600 }}>本周排期</span>
+              <span style={{ fontSize: 13, color: 'var(--color-text-secondary)' }}>
+                {selectedDraft
+                  ? `已选「${selectedDraft.platformLabel}」草稿，点击对应行空格排期`
+                  : '7 天 × 多平台'}
+              </span>
+            </div>
+            <div style={{ overflowX: 'auto' }}>
+              <table
+                style={{
+                  width: '100%',
+                  borderCollapse: 'collapse',
+                  fontSize: 13,
+                  tableLayout: 'fixed',
+                  minWidth: 720,
+                }}
+              >
+                <thead>
+                  <tr>
+                    <th
+                      style={{
+                        ...headerCellStyle,
+                        width: 88,
+                        position: 'sticky',
+                        left: 0,
+                        zIndex: 1,
+                      }}
+                    >
+                      平台
+                    </th>
+                    {DAY_LABELS.map((label) => (
+                      <th key={label} style={headerCellStyle}>
+                        {label}
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {platforms.map(({ platform, label }) => (
+                    <tr key={platform}>
+                      <td
+                        style={{
+                          ...bodyCellStyle,
+                          fontWeight: 600,
+                          background: 'var(--color-surface)',
+                          position: 'sticky',
+                          left: 0,
+                          zIndex: 1,
+                        }}
+                      >
+                        {label}
+                      </td>
+                      {DAY_LABELS.map((_, dayIndex) => {
+                        const post = postAt(platform, dayIndex)
+                        const canDrop =
+                          !post &&
+                          selectedDraft !== null &&
+                          selectedDraft.platform === platform
+                        return (
+                          <td
+                            key={dayIndex}
+                            onClick={() => {
+                              if (!post && canDrop) handleEmptyCellClick(dayIndex, platform)
+                            }}
+                            style={{
+                              ...bodyCellStyle,
+                              verticalAlign: 'top',
+                              minHeight: 72,
+                              cursor: canDrop ? 'pointer' : 'default',
+                              background: canDrop ? 'var(--color-primary-soft)' : undefined,
+                            }}
+                          >
+                            {post ? (
+                              <CellPost post={post} onPublish={() => publish(post.id)} />
+                            ) : (
+                              <span
+                                style={{
+                                  color: 'var(--color-text-secondary)',
+                                  fontSize: 12,
+                                  opacity: canDrop ? 0.9 : 0.45,
+                                }}
+                              >
+                                {canDrop ? '点击排期' : '—'}
+                              </span>
+                            )}
+                          </td>
+                        )
+                      })}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </section>
+        </>
+      )}
+    </div>
+  )
+}
+
+const headerCellStyle: CSSProperties = {
+  textAlign: 'left',
+  padding: '10px 8px',
+  fontWeight: 600,
+  color: 'var(--color-text-secondary)',
+  borderBottom: '1px solid var(--color-border)',
+  background: 'var(--color-bg)',
+}
+
+const bodyCellStyle: CSSProperties = {
+  padding: '8px',
+  borderBottom: '1px solid var(--color-border)',
+  borderRight: '1px solid var(--color-border)',
+  color: 'var(--color-text)',
+  height: 88,
+}
+
+function CellPost({ post, onPublish }: { post: Post; onPublish: () => void }) {
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+      <div
+        style={{
+          fontWeight: 500,
+          lineHeight: 1.35,
+          display: '-webkit-box',
+          WebkitLineClamp: 2,
+          WebkitBoxOrient: 'vertical',
+          overflow: 'hidden',
+        }}
+      >
+        {post.title}
+      </div>
+      <StatusBadge variant={statusVariant(post.status)}>
+        {STATUS_LABEL[post.status]}
+      </StatusBadge>
+      {post.status !== 'published' && (
+        <button type="button" style={primarySmallBtnStyle} onClick={onPublish}>
+          模拟发布
+        </button>
+      )}
+    </div>
+  )
 }
