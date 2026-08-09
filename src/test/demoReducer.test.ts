@@ -25,6 +25,7 @@ describe('demoReducer', () => {
     expect(bad.body).toContain('最')
     s = demoReducer(s, { type: 'FIX_COMPLIANCE', postId: bad.id })
     const fixed = s.posts.find((p) => p.id === bad.id)!
+    expect(fixed.title).not.toContain('最')
     expect(fixed.body).not.toContain('最')
     expect(fixed.complianceScore).toBeGreaterThanOrEqual(90)
   })

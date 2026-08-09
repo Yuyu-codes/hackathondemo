@@ -187,7 +187,7 @@ export default function CampaignCalendar() {
                             publish(post.id)
                           }}
                         >
-                          模拟发布
+                          {post.dayIndex === undefined ? '发布到周二' : '模拟发布'}
                         </button>
                       </div>
                     </div>

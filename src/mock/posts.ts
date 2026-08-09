@@ -7,8 +7,8 @@ export const POST_TEMPLATES: Post[] = [
     platform: 'wechat',
     platformLabel: '公众号',
     postType: 'article',
-    title: 'AI 写作时代，WPS AI 智能文档是最懂你的办公助手',
-    body: '在内容爆炸的今天，每一位市场人都面临着「写不完」的困境。WPS AI 智能文档，是目前市面上最好用的 AI 文档工具——它不仅能一键生成大纲，还能智能续写、润色全文。\n\n无论你是撰写方案、整理会议纪要，还是输出行业报告，WPS AI 智能文档都能让你在最短时间内完成高质量内容。告别加班，从选对工具开始。',
+    title: 'AI 写作时代，WPS AI 智能文档是懂你的办公助手',
+    body: '在内容爆炸的今天，每一位市场人都面临着「写不完」的困境。WPS AI 智能文档，是目前市面上最好用的 AI 文档工具——它不仅能一键生成大纲，还能智能续写、润色全文。\n\n无论你是撰写方案、整理会议纪要，还是输出行业报告，WPS AI 智能文档都能让你在更短时间内完成高质量内容。告别加班，从选对工具开始。',
     status: 'draft',
     complianceScore: 70,
     complianceIssues: [

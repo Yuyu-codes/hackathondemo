@@ -115,8 +115,7 @@ export function demoReducer(state: DemoState, action: DemoAction): DemoState {
         if (p.id !== action.postId) return p
         return {
           ...p,
-          title: p.title.replaceAll('最', '深受欢迎的'),
-          body: p.body.replaceAll('最', '深受欢迎的'),
+          body: p.body.replaceAll('最好用', '深受欢迎'),
           complianceIssues: [],
           complianceScore: 96,
         }
