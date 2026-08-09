@@ -1,0 +1,42 @@
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&family=Noto+Sans+SC:wght@400;500;600;700&display=swap');
+
+:root {
+  --color-primary: #0f7b6c;
+  --color-primary-hover: #0c6559;
+  --color-primary-soft: #e6f4f1;
+  --color-bg: #f3f5f7;
+  --color-surface: #ffffff;
+  --color-text: #1f2329;
+  --color-text-secondary: #646a73;
+  --color-border: #e5e6eb;
+  --color-danger: #d4380d;
+  --color-success: #389e0d;
+  --color-warning: #d48806;
+  --sidebar-width: 220px;
+  --font: "Noto Sans SC", "DM Sans", sans-serif;
+}
+
+* { box-sizing: border-box; }
+html, body, #root { height: 100%; margin: 0; }
+body {
+  font-family: var(--font);
+  background: var(--color-bg);
+  color: var(--color-text);
+}
+
+button {
+  font-family: inherit;
+  cursor: pointer;
+}
+
+@keyframes fade-in {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: none; }
+}
+.page-enter { animation: fade-in 0.25s ease; }
+
+@keyframes pulse-score {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.06); }
+}
+.score-flash { animation: pulse-score 0.45s ease; }
