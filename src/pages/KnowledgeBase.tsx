@@ -58,20 +58,32 @@ export default function KnowledgeBase() {
   const [localAssets, setLocalAssets] = useState<Asset[]>(ASSETS)
   const [uploadDone, setUploadDone] = useState(false)
   const timerRef = useRef<number | null>(null)
+  const uploadingRef = useRef(false)
   const prevProgressRef = useRef(state.uploadProgress)
 
   const isUploading = !state.knowledgeReady
+
+  const cancelUploadTimer = useCallback(() => {
+    if (timerRef.current !== null) {
+      window.clearTimeout(timerRef.current)
+      timerRef.current = null
+    }
+    uploadingRef.current = false
+  }, [])
 
   const handleUpload = useCallback(() => {
     if (isUploading) return
 
     dispatch({ type: 'START_UPLOAD' })
     setUploadDone(false)
+    uploadingRef.current = true
 
     const startTime = Date.now()
     const duration = 1200
 
     const tick = () => {
+      if (!uploadingRef.current) return
+
       const elapsed = Date.now() - startTime
       const progress = Math.min(100, Math.round((elapsed / duration) * 100))
       dispatch({ type: 'SET_UPLOAD_PROGRESS', progress })
@@ -79,6 +91,8 @@ export default function KnowledgeBase() {
       if (progress < 100) {
         timerRef.current = window.setTimeout(tick, 50)
       } else {
+        timerRef.current = null
+        uploadingRef.current = false
         dispatch({ type: 'FINISH_UPLOAD' })
         setLocalAssets((prev) =>
           prev.some((a) => a.id === FAKE_UPLOAD_ASSET.id) ? prev : [...prev, FAKE_UPLOAD_ASSET],
@@ -90,19 +104,21 @@ export default function KnowledgeBase() {
     timerRef.current = window.setTimeout(tick, 50)
   }, [dispatch, isUploading])
 
-  useEffect(() => {
-    return () => {
-      if (timerRef.current !== null) window.clearTimeout(timerRef.current)
-    }
-  }, [])
+  useEffect(() => () => cancelUploadTimer(), [cancelUploadTimer])
 
   useEffect(() => {
-    if (prevProgressRef.current === 100 && state.uploadProgress === 0 && state.knowledgeReady) {
+    const resetDuringUpload =
+      uploadingRef.current && state.uploadProgress === 0 && state.knowledgeReady
+    const resetAfterComplete =
+      prevProgressRef.current === 100 && state.uploadProgress === 0 && state.knowledgeReady
+
+    if (resetDuringUpload || resetAfterComplete) {
+      cancelUploadTimer()
       setLocalAssets(ASSETS)
       setUploadDone(false)
     }
     prevProgressRef.current = state.uploadProgress
-  }, [state.uploadProgress, state.knowledgeReady])
+  }, [state.uploadProgress, state.knowledgeReady, cancelUploadTimer])
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
