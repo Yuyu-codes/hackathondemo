@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react'
 import { LoadingButton } from '../components/LoadingButton'
+import { RichTextEditor, isHtmlContent } from '../components/RichTextEditor'
 import { StatusBadge, scoreVariant } from '../components/StatusBadge'
 import { useDemo } from '../store/DemoContext'
 import type { Post } from '../types'
@@ -40,6 +41,34 @@ const sectionHeaderStyle: CSSProperties = {
   justifyContent: 'space-between',
   padding: '14px 16px',
   borderBottom: '1px solid var(--color-border)',
+}
+
+const inputStyle: CSSProperties = {
+  width: '100%',
+  padding: '8px 10px',
+  border: '1px solid var(--color-border)',
+  borderRadius: 6,
+  fontSize: 14,
+  fontFamily: 'inherit',
+  background: 'var(--color-surface)',
+  color: 'var(--color-text)',
+}
+
+const smallBtnStyle: CSSProperties = {
+  padding: '6px 12px',
+  fontSize: 13,
+  fontWeight: 500,
+  border: '1px solid var(--color-border)',
+  borderRadius: 6,
+  background: 'var(--color-surface)',
+  color: 'var(--color-text)',
+}
+
+const primaryBtnStyle: CSSProperties = {
+  ...smallBtnStyle,
+  border: 'none',
+  background: 'var(--color-primary)',
+  color: '#fff',
 }
 
 export default function MatrixWorkshop() {
@@ -135,7 +164,7 @@ export default function MatrixWorkshop() {
         <div>
           <h1 style={{ margin: 0, fontSize: 20, fontWeight: 600 }}>矩阵工坊</h1>
           <p style={{ margin: '6px 0 0', fontSize: 13, color: 'var(--color-text-secondary)' }}>
-            基于选题一键生成多平台内容，并完成合规改写
+            生成多平台内容后，可在右侧操作台用富文本编辑并保存
           </p>
         </div>
         <StatusBadge variant={posts.length > 0 ? 'success' : 'neutral'}>
@@ -211,9 +240,9 @@ export default function MatrixWorkshop() {
           <div
             style={{
               display: 'grid',
-              gridTemplateColumns: selectedPost ? '1fr 1fr' : '1fr',
+              gridTemplateColumns: selectedPost ? 'minmax(280px, 0.9fr) minmax(0, 1.1fr)' : '1fr',
               gap: 0,
-              minHeight: 280,
+              minHeight: 320,
             }}
           >
             <table style={tableStyle}>
@@ -258,7 +287,14 @@ export default function MatrixWorkshop() {
             </table>
 
             {selectedPost && (
-              <PostDetailPanel post={selectedPost} onFix={handleFixCompliance} flash={flashPostId === selectedPost.id} />
+              <ContentEditConsole
+                post={selectedPost}
+                flash={flashPostId === selectedPost.id}
+                onFix={handleFixCompliance}
+                onSave={(patch) =>
+                  dispatch({ type: 'UPDATE_POST', postId: selectedPost.id, patch })
+                }
+              />
             )}
           </div>
         )}
@@ -267,17 +303,93 @@ export default function MatrixWorkshop() {
   )
 }
 
-function PostDetailPanel({
+function ContentEditConsole({
   post,
-  onFix,
   flash,
+  onFix,
+  onSave,
 }: {
   post: Post
-  onFix: (postId: string) => void
   flash: boolean
+  onFix: (postId: string) => void
+  onSave: (patch: {
+    title: string
+    body: string
+    hashtags?: string[]
+    script?: Post['script']
+  }) => void
 }) {
+  const [editing, setEditing] = useState(false)
+  const [editSession, setEditSession] = useState(0)
+  const [title, setTitle] = useState(post.title)
+  const [body, setBody] = useState(post.body)
+  const [hashtagsText, setHashtagsText] = useState((post.hashtags ?? []).join(' '))
+  const [hook, setHook] = useState(post.script?.hook ?? '')
+  const [shots, setShots] = useState(post.script?.shots ?? [])
+
   const isLow = post.complianceScore < 80
   const hasIssues = post.complianceIssues.length > 0
+
+  useEffect(() => {
+    setEditing(false)
+    setTitle(post.title)
+    setBody(post.body)
+    setHashtagsText((post.hashtags ?? []).join(' '))
+    setHook(post.script?.hook ?? '')
+    setShots(post.script?.shots ? structuredClone(post.script.shots) : [])
+  }, [post.id])
+
+  useEffect(() => {
+    if (!editing) {
+      setTitle(post.title)
+      setBody(post.body)
+      setHashtagsText((post.hashtags ?? []).join(' '))
+      setHook(post.script?.hook ?? '')
+      setShots(post.script?.shots ? structuredClone(post.script.shots) : [])
+    }
+  }, [post, editing])
+
+  const startEdit = () => {
+    setTitle(post.title)
+    setBody(post.body)
+    setHashtagsText((post.hashtags ?? []).join(' '))
+    setHook(post.script?.hook ?? '')
+    setShots(post.script?.shots ? structuredClone(post.script.shots) : [])
+    setEditSession((n) => n + 1)
+    setEditing(true)
+  }
+
+  const cancelEdit = () => {
+    setEditing(false)
+    setTitle(post.title)
+    setBody(post.body)
+    setHashtagsText((post.hashtags ?? []).join(' '))
+    setHook(post.script?.hook ?? '')
+    setShots(post.script?.shots ? structuredClone(post.script.shots) : [])
+  }
+
+  const save = () => {
+    const tags = hashtagsText
+      .split(/[\s,，]+/)
+      .map((t) => t.trim())
+      .filter(Boolean)
+    onSave({
+      title: title.trim() || post.title,
+      body,
+      hashtags: tags.length ? tags : undefined,
+      script: post.script
+        ? {
+            hook: hook.trim() || post.script.hook,
+            shots: shots.map((s) => ({
+              scene: s.scene,
+              line: s.line,
+              duration: s.duration,
+            })),
+          }
+        : undefined,
+    })
+    setEditing(false)
+  }
 
   return (
     <div
@@ -288,75 +400,206 @@ function PostDetailPanel({
         flexDirection: 'column',
         gap: 14,
         background: 'var(--color-surface)',
+        minWidth: 0,
       }}
     >
       <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12 }}>
-        <div>
+        <div style={{ minWidth: 0, flex: 1 }}>
           <div style={{ fontSize: 12, color: 'var(--color-text-secondary)', marginBottom: 4 }}>
-            {post.platformLabel}
+            {post.platformLabel} · 内容操作台
           </div>
-          <h2 style={{ margin: 0, fontSize: 16, fontWeight: 600, lineHeight: 1.4 }}>
-            {post.title}
-          </h2>
+          {editing ? (
+            <input
+              style={{ ...inputStyle, fontWeight: 600, fontSize: 15 }}
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              aria-label="标题"
+            />
+          ) : (
+            <h2 style={{ margin: 0, fontSize: 16, fontWeight: 600, lineHeight: 1.4 }}>
+              {post.title}
+            </h2>
+          )}
         </div>
-        <span className={flash ? 'score-flash' : undefined} style={{ display: 'inline-block', flexShrink: 0 }}>
-          <StatusBadge variant={isLow ? 'danger' : 'success'}>
-            合规 {post.complianceScore}
-          </StatusBadge>
-        </span>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0 }}>
+          <span className={flash ? 'score-flash' : undefined} style={{ display: 'inline-block' }}>
+            <StatusBadge variant={isLow ? 'danger' : 'success'}>
+              合规 {post.complianceScore}
+            </StatusBadge>
+          </span>
+          {!editing ? (
+            <button type="button" style={primaryBtnStyle} onClick={startEdit}>
+              编辑
+            </button>
+          ) : (
+            <>
+              <button type="button" style={smallBtnStyle} onClick={cancelEdit}>
+                取消
+              </button>
+              <button type="button" style={primaryBtnStyle} onClick={save}>
+                保存
+              </button>
+            </>
+          )}
+        </div>
       </div>
 
       {post.script ? (
-        <div>
-          <div style={{ fontSize: 13, fontWeight: 600, marginBottom: 8 }}>分镜脚本</div>
-          <div
-            style={{
-              fontSize: 13,
-              color: 'var(--color-text-secondary)',
-              marginBottom: 10,
-              padding: '8px 10px',
-              background: 'var(--color-bg)',
-              borderRadius: 6,
-            }}
-          >
-            钩子：{post.script.hook}
-          </div>
-          <table style={tableStyle}>
-            <thead>
-              <tr>
-                <th style={thStyle}>画面</th>
-                <th style={thStyle}>旁白</th>
-                <th style={{ ...thStyle, width: 64 }}>时长</th>
-              </tr>
-            </thead>
-            <tbody>
-              {post.script.shots.map((shot, index) => (
-                <tr key={`${shot.scene}-${index}`}>
-                  <td style={tdStyle}>{shot.scene}</td>
-                  <td style={{ ...tdStyle, color: 'var(--color-text-secondary)' }}>{shot.line}</td>
-                  <td style={{ ...tdStyle, color: 'var(--color-text-secondary)' }}>{shot.duration}</td>
-                </tr>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+          <div style={{ fontSize: 13, fontWeight: 600 }}>分镜脚本</div>
+          {editing ? (
+            <>
+              <label style={{ display: 'flex', flexDirection: 'column', gap: 6, fontSize: 13 }}>
+                <span style={{ color: 'var(--color-text-secondary)' }}>3 秒钩子</span>
+                <input style={inputStyle} value={hook} onChange={(e) => setHook(e.target.value)} />
+              </label>
+              <div style={{ fontSize: 13, color: 'var(--color-text-secondary)' }}>
+                旁白可用富文本润色（每镜独立）
+              </div>
+              {shots.map((shot, index) => (
+                <div
+                  key={`${index}-${shot.scene}`}
+                  style={{
+                    border: '1px solid var(--color-border)',
+                    borderRadius: 8,
+                    padding: 10,
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: 8,
+                  }}
+                >
+                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 80px', gap: 8 }}>
+                    <input
+                      style={inputStyle}
+                      value={shot.scene}
+                      onChange={(e) => {
+                        const next = [...shots]
+                        next[index] = { ...next[index], scene: e.target.value }
+                        setShots(next)
+                      }}
+                      placeholder="画面"
+                    />
+                    <input
+                      style={inputStyle}
+                      value={shot.duration}
+                      onChange={(e) => {
+                        const next = [...shots]
+                        next[index] = { ...next[index], duration: e.target.value }
+                        setShots(next)
+                      }}
+                      placeholder="时长"
+                    />
+                  </div>
+                  <RichTextEditor
+                    contentKey={`${post.id}-shot-${index}-${editSession}`}
+                    value={shot.line}
+                    onChange={(html) => {
+                      const next = [...shots]
+                      next[index] = { ...next[index], line: html }
+                      setShots(next)
+                    }}
+                    placeholder="旁白台词…"
+                    minHeight={88}
+                  />
+                </div>
               ))}
-            </tbody>
-          </table>
+            </>
+          ) : (
+            <>
+              <div
+                style={{
+                  fontSize: 13,
+                  color: 'var(--color-text-secondary)',
+                  marginBottom: 4,
+                  padding: '8px 10px',
+                  background: 'var(--color-bg)',
+                  borderRadius: 6,
+                }}
+              >
+                钩子：{post.script.hook}
+              </div>
+              <table style={tableStyle}>
+                <thead>
+                  <tr>
+                    <th style={thStyle}>画面</th>
+                    <th style={thStyle}>旁白</th>
+                    <th style={{ ...thStyle, width: 64 }}>时长</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {post.script.shots.map((shot, index) => (
+                    <tr key={`${shot.scene}-${index}`}>
+                      <td style={tdStyle}>{shot.scene}</td>
+                      <td style={{ ...tdStyle, color: 'var(--color-text-secondary)' }}>
+                        {isHtmlContent(shot.line) ? (
+                          <div
+                            className="rich-text-preview"
+                            dangerouslySetInnerHTML={{ __html: shot.line }}
+                          />
+                        ) : (
+                          shot.line
+                        )}
+                      </td>
+                      <td style={{ ...tdStyle, color: 'var(--color-text-secondary)' }}>
+                        {shot.duration}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </>
+          )}
         </div>
       ) : (
         <div>
-          <div style={{ fontSize: 13, fontWeight: 600, marginBottom: 8 }}>正文</div>
-          <div
-            style={{
-              fontSize: 14,
-              lineHeight: 1.7,
-              whiteSpace: 'pre-wrap',
-              color: 'var(--color-text)',
-            }}
-          >
-            {post.body}
+          <div style={{ fontSize: 13, fontWeight: 600, marginBottom: 8 }}>
+            {editing ? '正文（富文本）' : '正文'}
           </div>
+          {editing ? (
+            <RichTextEditor
+              contentKey={`${post.id}-body-${editSession}`}
+              value={body}
+              onChange={setBody}
+              placeholder="编辑平台正文…"
+              minHeight={220}
+            />
+          ) : isHtmlContent(post.body) ? (
+            <div
+              className="rich-text-preview"
+              dangerouslySetInnerHTML={{ __html: post.body }}
+            />
+          ) : (
+            <div
+              style={{
+                fontSize: 14,
+                lineHeight: 1.7,
+                whiteSpace: 'pre-wrap',
+                color: 'var(--color-text)',
+              }}
+            >
+              {post.body}
+            </div>
+          )}
         </div>
       )}
 
-      {hashtagsBlock(post)}
+      {(editing || (post.hashtags && post.hashtags.length > 0)) && (
+        <div>
+          <div style={{ fontSize: 13, fontWeight: 600, marginBottom: 8 }}>标签</div>
+          {editing ? (
+            <input
+              style={inputStyle}
+              value={hashtagsText}
+              onChange={(e) => setHashtagsText(e.target.value)}
+              placeholder="#标签 空格分隔"
+            />
+          ) : (
+            <div style={{ fontSize: 13, color: 'var(--color-text-secondary)' }}>
+              {(post.hashtags ?? []).join(' ')}
+            </div>
+          )}
+        </div>
+      )}
 
       {(isLow || hasIssues) && (
         <div
@@ -380,22 +623,13 @@ function PostDetailPanel({
           ) : (
             <div style={{ fontSize: 13, color: 'var(--color-text-secondary)' }}>暂无合规问题</div>
           )}
-          {isLow && (
+          {isLow && !editing && (
             <div>
               <LoadingButton onClick={() => onFix(post.id)}>一键改写</LoadingButton>
             </div>
           )}
         </div>
       )}
-    </div>
-  )
-}
-
-function hashtagsBlock(post: Post) {
-  if (!post.hashtags?.length) return null
-  return (
-    <div style={{ fontSize: 13, color: 'var(--color-text-secondary)' }}>
-      {post.hashtags.join(' ')}
     </div>
   )
 }

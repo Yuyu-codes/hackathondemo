@@ -1,7 +1,16 @@
-import type { MetricsSummary, Post, ReviewReport, Topic } from '../types'
+import type {
+  MetricsSummary,
+  Platform,
+  PlatformAccount,
+  Post,
+  ReviewReport,
+  Topic,
+} from '../types'
+import { PRESET_ACCOUNTS } from '../mock/accounts'
 import { BASE_METRICS, REVIEW_CONCLUSION } from '../mock/metrics'
 import { DEFAULT_TOPICS, TOPIC_TEMPLATES } from '../mock/topics'
 import { POST_TEMPLATES } from '../mock/posts'
+import { TRENDS } from '../mock/trends'
 
 export interface DemoState {
   knowledgeReady: boolean
@@ -9,6 +18,7 @@ export interface DemoState {
   selectedTrendIds: string[]
   topics: Topic[]
   posts: Post[]
+  accounts: PlatformAccount[]
   review: ReviewReport | null
   metrics: MetricsSummary
 }
@@ -22,9 +32,19 @@ export type DemoAction =
   | { type: 'GENERATE_TOPICS' }
   | { type: 'GENERATE_POSTS' }
   | { type: 'FIX_COMPLIANCE'; postId: string }
+  | {
+      type: 'UPDATE_POST'
+      postId: string
+      patch: Partial<
+        Pick<Post, 'title' | 'body' | 'hashtags' | 'script' | 'complianceScore' | 'complianceIssues'>
+      >
+    }
   | { type: 'SCHEDULE_POST'; postId: string; dayIndex: number }
-  | { type: 'PUBLISH_POST'; postId: string }
+  | { type: 'PUBLISH_POST'; postId: string; accountId: string }
   | { type: 'GENERATE_REVIEW' }
+  | { type: 'ADD_ACCOUNT'; account: PlatformAccount }
+  | { type: 'UPDATE_ACCOUNT'; account: PlatformAccount }
+  | { type: 'DELETE_ACCOUNT'; id: string }
 
 export function createInitialState(): DemoState {
   return {
@@ -33,6 +53,7 @@ export function createInitialState(): DemoState {
     selectedTrendIds: [],
     topics: [],
     posts: [],
+    accounts: structuredClone(PRESET_ACCOUNTS),
     review: null,
     metrics: structuredClone(BASE_METRICS),
   }
@@ -97,9 +118,21 @@ export function demoReducer(state: DemoState, action: DemoAction): DemoState {
       if (state.selectedTrendIds.length === 0) {
         return { ...state, topics: structuredClone(DEFAULT_TOPICS) }
       }
-      const topics = state.selectedTrendIds.flatMap(
-        (id) => structuredClone(TOPIC_TEMPLATES[id] ?? []),
-      )
+      const topics = state.selectedTrendIds.flatMap((id) => {
+        const templated = TOPIC_TEMPLATES[id]
+        if (templated?.length) return structuredClone(templated)
+        const trend = TRENDS.find((t) => t.id === id)
+        if (!trend) return []
+        const fallback: Topic = {
+          id: `topic-auto-${id}`,
+          trendId: id,
+          title: trend.title,
+          angle: `借势「${trend.keywords.slice(0, 2).join('、')}」切入 WPS AI 智能文档卖点`,
+          matchScore: trend.matchScore,
+          targetPlatforms: ['wechat', 'xiaohongshu', 'douyin'] as Platform[],
+        }
+        return [fallback]
+      })
       return { ...state, topics }
     }
 
@@ -123,6 +156,38 @@ export function demoReducer(state: DemoState, action: DemoAction): DemoState {
       return { ...state, posts }
     }
 
+    case 'UPDATE_POST': {
+      const posts = state.posts.map((p) => {
+        if (p.id !== action.postId) return p
+        const next = { ...p, ...action.patch }
+        const plain = `${next.title} ${next.body.replace(/<[^>]+>/g, ' ')}`
+        if (plain.includes('最')) {
+          const hasIssue = next.complianceIssues.some((i) => i.rule.includes('最'))
+          return {
+            ...next,
+            complianceScore: Math.min(next.complianceScore, 70),
+            complianceIssues: hasIssue
+              ? next.complianceIssues
+              : [
+                  ...next.complianceIssues,
+                  {
+                    rule: '广告法敏感词「最」',
+                    suggestion: '改为「深受欢迎」等表述',
+                  },
+                ],
+          }
+        }
+        const cleared = next.complianceIssues.filter((i) => !i.rule.includes('最'))
+        return {
+          ...next,
+          complianceIssues: cleared,
+          complianceScore:
+            cleared.length === 0 ? Math.max(next.complianceScore, 90) : next.complianceScore,
+        }
+      })
+      return { ...state, posts }
+    }
+
     case 'SCHEDULE_POST': {
       const posts = state.posts.map((p) =>
         p.id === action.postId
@@ -133,11 +198,40 @@ export function demoReducer(state: DemoState, action: DemoAction): DemoState {
     }
 
     case 'PUBLISH_POST': {
+      const account = state.accounts.find(
+        (a) => a.id === action.accountId && a.status === 'active',
+      )
+      if (!account) return state
+      const post = state.posts.find((p) => p.id === action.postId)
+      if (!post || post.platform !== account.platform) return state
       const posts = state.posts.map((p) =>
-        p.id === action.postId ? { ...p, status: 'published' as const } : p,
+        p.id === action.postId
+          ? {
+              ...p,
+              status: 'published' as const,
+              accountId: account.id,
+              accountName: account.accountName,
+            }
+          : p,
       )
       return { ...state, posts }
     }
+
+    case 'ADD_ACCOUNT':
+      return { ...state, accounts: [...state.accounts, structuredClone(action.account)] }
+
+    case 'UPDATE_ACCOUNT': {
+      const accounts = state.accounts.map((a) =>
+        a.id === action.account.id ? structuredClone(action.account) : a,
+      )
+      return { ...state, accounts }
+    }
+
+    case 'DELETE_ACCOUNT':
+      return {
+        ...state,
+        accounts: state.accounts.filter((a) => a.id !== action.id),
+      }
 
     case 'GENERATE_REVIEW': {
       const hasPublished = state.posts.some((p) => p.status === 'published')

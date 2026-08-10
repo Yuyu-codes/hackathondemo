@@ -1,7 +1,8 @@
 import { useMemo, useState, type CSSProperties } from 'react'
+import { Link } from 'react-router-dom'
 import { StatusBadge } from '../components/StatusBadge'
 import { useDemo } from '../store/DemoContext'
-import type { Platform, Post, PostStatus } from '../types'
+import type { Platform, PlatformAccount, Post, PostStatus } from '../types'
 
 const DAY_LABELS = ['周一', '周二', '周三', '周四', '周五', '周六', '周日'] as const
 
@@ -58,10 +59,28 @@ const primarySmallBtnStyle: CSSProperties = {
   color: '#fff',
 }
 
+const selectStyle: CSSProperties = {
+  padding: '6px 8px',
+  border: '1px solid var(--color-border)',
+  borderRadius: 4,
+  fontSize: 13,
+  fontFamily: 'inherit',
+  background: 'var(--color-surface)',
+  color: 'var(--color-text)',
+  minWidth: 160,
+}
+
 export default function CampaignCalendar() {
   const { state, dispatch } = useDemo()
-  const { posts } = state
+  const { posts, accounts } = state
   const [selectedDraftId, setSelectedDraftId] = useState<string | null>(null)
+  const [publishTarget, setPublishTarget] = useState<{
+    postId: string
+    platform: Platform
+    autoScheduleTuesday: boolean
+  } | null>(null)
+  const [selectedAccountId, setSelectedAccountId] = useState('')
+  const [publishHint, setPublishHint] = useState<string | null>(null)
 
   const platforms = useMemo(() => {
     if (posts.length === 0) return FIXED_PLATFORMS
@@ -82,6 +101,13 @@ export default function CampaignCalendar() {
   const selectedDraft =
     drafts.find((p) => p.id === selectedDraftId) ?? drafts[0] ?? null
 
+  const eligibleAccounts: PlatformAccount[] = useMemo(() => {
+    if (!publishTarget) return []
+    return accounts.filter(
+      (a) => a.platform === publishTarget.platform && a.status === 'active',
+    )
+  }, [accounts, publishTarget])
+
   const postAt = (platform: Platform, dayIndex: number): Post | undefined =>
     posts.find((p) => p.platform === platform && p.dayIndex === dayIndex)
 
@@ -89,8 +115,50 @@ export default function CampaignCalendar() {
     dispatch({ type: 'SCHEDULE_POST', postId, dayIndex })
   }
 
-  const publish = (postId: string) => {
-    dispatch({ type: 'PUBLISH_POST', postId })
+  const openPublish = (post: Post, autoScheduleTuesday: boolean) => {
+    setPublishHint(null)
+    const eligible = accounts.filter(
+      (a) => a.platform === post.platform && a.status === 'active',
+    )
+    if (eligible.length === 0) {
+      setPublishHint(`「${post.platformLabel}」暂无启用账号，请先到平台账号页添加`)
+      setPublishTarget(null)
+      return
+    }
+    setPublishTarget({
+      postId: post.id,
+      platform: post.platform,
+      autoScheduleTuesday,
+    })
+    setSelectedAccountId(eligible.length === 1 ? eligible[0].id : '')
+  }
+
+  const confirmPublish = () => {
+    if (!publishTarget) return
+    if (!selectedAccountId) {
+      setPublishHint('请先选择发布账号')
+      return
+    }
+    if (publishTarget.autoScheduleTuesday) {
+      const post = posts.find((p) => p.id === publishTarget.postId)
+      if (post && post.dayIndex === undefined) {
+        schedule(publishTarget.postId, 1)
+      }
+    }
+    dispatch({
+      type: 'PUBLISH_POST',
+      postId: publishTarget.postId,
+      accountId: selectedAccountId,
+    })
+    setPublishTarget(null)
+    setSelectedAccountId('')
+    setPublishHint(null)
+  }
+
+  const cancelPublish = () => {
+    setPublishTarget(null)
+    setSelectedAccountId('')
+    setPublishHint(null)
   }
 
   const handleEmptyCellClick = (dayIndex: number, platform: Platform) => {
@@ -105,7 +173,7 @@ export default function CampaignCalendar() {
         <div>
           <h1 style={{ margin: 0, fontSize: 20, fontWeight: 600 }}>宣发日历</h1>
           <p style={{ margin: '6px 0 0', fontSize: 13, color: 'var(--color-text-secondary)' }}>
-            将矩阵内容排入本周日程，并模拟发布到各平台
+            将矩阵内容排入本周日程，模拟发布时需选择平台账号
           </p>
         </div>
         <StatusBadge variant={publishedCount > 0 ? 'success' : posts.length > 0 ? 'warning' : 'neutral'}>
@@ -114,6 +182,78 @@ export default function CampaignCalendar() {
             : `已排期 ${scheduledCount} · 已发布 ${publishedCount}`}
         </StatusBadge>
       </div>
+
+      {publishHint && (
+        <div
+          style={{
+            padding: '10px 14px',
+            borderRadius: 8,
+            border: '1px solid var(--color-border)',
+            background: 'var(--color-primary-soft)',
+            fontSize: 13,
+            color: 'var(--color-text)',
+          }}
+        >
+          {publishHint}
+          {publishHint.includes('平台账号') && (
+            <>
+              {' · '}
+              <Link to="/accounts" style={{ color: 'var(--color-primary)', fontWeight: 600 }}>
+                去添加
+              </Link>
+            </>
+          )}
+        </div>
+      )}
+
+      {publishTarget && (
+        <section style={sectionStyle}>
+          <div style={sectionHeaderStyle}>
+            <span style={{ fontSize: 15, fontWeight: 600 }}>选择发布账号</span>
+            <button type="button" style={smallBtnStyle} onClick={cancelPublish}>
+              取消
+            </button>
+          </div>
+          <div
+            style={{
+              padding: 16,
+              display: 'flex',
+              flexWrap: 'wrap',
+              alignItems: 'center',
+              gap: 12,
+            }}
+          >
+            {eligibleAccounts.length === 0 ? (
+              <span style={{ fontSize: 13, color: 'var(--color-text-secondary)' }}>
+                无可用启用账号，请先到
+                <Link to="/accounts" style={{ color: 'var(--color-primary)', margin: '0 4px' }}>
+                  平台账号
+                </Link>
+                添加
+              </span>
+            ) : (
+              <>
+                <select
+                  style={selectStyle}
+                  value={selectedAccountId}
+                  onChange={(e) => setSelectedAccountId(e.target.value)}
+                >
+                  <option value="">请选择账号</option>
+                  {eligibleAccounts.map((a) => (
+                    <option key={a.id} value={a.id}>
+                      {a.accountName}
+                      {a.note ? `（${a.note}）` : ''}
+                    </option>
+                  ))}
+                </select>
+                <button type="button" style={primarySmallBtnStyle} onClick={confirmPublish}>
+                  确认发布
+                </button>
+              </>
+            )}
+          </div>
+        </section>
+      )}
 
       {posts.length === 0 ? (
         <section style={sectionStyle}>
@@ -180,12 +320,9 @@ export default function CampaignCalendar() {
                         <button
                           type="button"
                           style={primarySmallBtnStyle}
-                          onClick={() => {
-                            if (post.dayIndex === undefined) {
-                              schedule(post.id, 1)
-                            }
-                            publish(post.id)
-                          }}
+                          onClick={() =>
+                            openPublish(post, post.dayIndex === undefined)
+                          }
                         >
                           {post.dayIndex === undefined ? '发布到周二' : '模拟发布'}
                         </button>
@@ -272,7 +409,10 @@ export default function CampaignCalendar() {
                             }}
                           >
                             {post ? (
-                              <CellPost post={post} onPublish={() => publish(post.id)} />
+                              <CellPost
+                                post={post}
+                                onPublish={() => openPublish(post, false)}
+                              />
                             ) : (
                               <span
                                 style={{
@@ -331,6 +471,9 @@ function CellPost({ post, onPublish }: { post: Post; onPublish: () => void }) {
       >
         {post.title}
       </div>
+      {post.accountName && (
+        <span style={{ fontSize: 11, color: 'var(--color-primary)' }}>@{post.accountName}</span>
+      )}
       <StatusBadge variant={statusVariant(post.status)}>
         {STATUS_LABEL[post.status]}
       </StatusBadge>

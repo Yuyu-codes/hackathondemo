@@ -1,7 +1,19 @@
-import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
+import {
+  Bar,
+  BarChart,
+  CartesianGrid,
+  Legend,
+  Line,
+  LineChart,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from 'recharts'
 import { LoadingButton } from '../components/LoadingButton'
 import { StatusBadge, scoreVariant } from '../components/StatusBadge'
-import { BASE_METRICS } from '../mock/metrics'
+import { BASE_METRICS, buildWeeklyTrend } from '../mock/metrics'
 import { useDemo } from '../store/DemoContext'
 
 const STAT_LABELS: { key: 'impressions' | 'reads' | 'engagement' | 'followers' | 'leads'; label: string }[] = [
@@ -11,6 +23,14 @@ const STAT_LABELS: { key: 'impressions' | 'reads' | 'engagement' | 'followers' |
   { key: 'followers', label: '涨粉' },
   { key: 'leads', label: '留资' },
 ]
+
+const CHART_COLORS = {
+  primary: '#0f7b6c',
+  secondary: '#3aa99a',
+  tertiary: '#7bc4b8',
+  grid: '#e5e6eb',
+  text: '#646a73',
+}
 
 const sectionStyle: CSSProperties = {
   background: 'var(--color-surface)',
@@ -48,8 +68,27 @@ const tdStyle: CSSProperties = {
   color: 'var(--color-text)',
 }
 
+const chartWrapStyle: CSSProperties = {
+  width: '100%',
+  height: 280,
+  padding: '8px 12px 16px',
+}
+
 function formatNumber(n: number): string {
   return n.toLocaleString('zh-CN')
+}
+
+function formatCompact(n: number): string {
+  if (n >= 10000) return `${(n / 10000).toFixed(1)}万`
+  if (n >= 1000) return `${(n / 1000).toFixed(1)}k`
+  return String(n)
+}
+
+const tooltipStyle = {
+  borderRadius: 6,
+  border: '1px solid var(--color-border)',
+  fontSize: 12,
+  boxShadow: 'none',
 }
 
 export default function DataDashboard() {
@@ -61,6 +100,27 @@ export default function DataDashboard() {
   const generatingRef = useRef(false)
 
   const publishedCount = posts.filter((p) => p.status === 'published').length
+
+  const weeklyData = useMemo(() => buildWeeklyTrend(metrics), [metrics])
+  const platformBarData = useMemo(
+    () =>
+      metrics.byPlatform.map((row) => ({
+        name: row.label,
+        reads: row.reads,
+        leads: row.leads,
+      })),
+    [metrics.byPlatform],
+  )
+  const roiBarData = useMemo(
+    () =>
+      [...metrics.byPlatform]
+        .sort((a, b) => b.roiScore - a.roiScore)
+        .map((row) => ({
+          name: row.label,
+          roi: row.roiScore,
+        })),
+    [metrics.byPlatform],
+  )
 
   const cancelTimer = useCallback(() => {
     if (timerRef.current !== null) {
@@ -98,7 +158,7 @@ export default function DataDashboard() {
         <div>
           <h1 style={{ margin: 0, fontSize: 20, fontWeight: 600 }}>数据看板</h1>
           <p style={{ margin: '6px 0 0', fontSize: 13, color: 'var(--color-text-secondary)' }}>
-            汇总假数据指标，生成 AI 复盘结论与下周重心
+            汇总假数据指标与图表，生成 AI 复盘结论与下周重心
           </p>
         </div>
         <StatusBadge variant={review ? 'success' : publishedCount > 0 ? 'warning' : 'neutral'}>
@@ -139,6 +199,150 @@ export default function DataDashboard() {
           ))}
         </div>
       </section>
+
+      <section style={sectionStyle}>
+        <div style={sectionHeaderStyle}>
+          <span style={{ fontSize: 15, fontWeight: 600 }}>近 7 日趋势</span>
+          <span style={{ fontSize: 13, color: 'var(--color-text-secondary)' }}>曝光 / 阅读 / 互动</span>
+        </div>
+        <div style={chartWrapStyle}>
+          <ResponsiveContainer width="100%" height="100%">
+            <LineChart data={weeklyData} margin={{ top: 8, right: 16, left: 0, bottom: 0 }}>
+              <CartesianGrid stroke={CHART_COLORS.grid} strokeDasharray="3 3" vertical={false} />
+              <XAxis
+                dataKey="day"
+                tick={{ fill: CHART_COLORS.text, fontSize: 12 }}
+                axisLine={{ stroke: CHART_COLORS.grid }}
+                tickLine={false}
+              />
+              <YAxis
+                tick={{ fill: CHART_COLORS.text, fontSize: 12 }}
+                axisLine={false}
+                tickLine={false}
+                tickFormatter={formatCompact}
+                width={48}
+              />
+              <Tooltip
+                contentStyle={tooltipStyle}
+                formatter={(value) => formatNumber(Number(value ?? 0))}
+              />
+              <Legend wrapperStyle={{ fontSize: 12 }} />
+              <Line
+                type="monotone"
+                dataKey="impressions"
+                name="曝光"
+                stroke={CHART_COLORS.tertiary}
+                strokeWidth={2}
+                dot={false}
+                activeDot={{ r: 4 }}
+              />
+              <Line
+                type="monotone"
+                dataKey="reads"
+                name="阅读"
+                stroke={CHART_COLORS.primary}
+                strokeWidth={2}
+                dot={false}
+                activeDot={{ r: 4 }}
+              />
+              <Line
+                type="monotone"
+                dataKey="engagement"
+                name="互动"
+                stroke={CHART_COLORS.secondary}
+                strokeWidth={2}
+                dot={false}
+                activeDot={{ r: 4 }}
+              />
+            </LineChart>
+          </ResponsiveContainer>
+        </div>
+      </section>
+
+      <div className="dashboard-charts-row">
+        <section style={sectionStyle}>
+          <div style={sectionHeaderStyle}>
+            <span style={{ fontSize: 15, fontWeight: 600 }}>分平台阅读</span>
+            <span style={{ fontSize: 13, color: 'var(--color-text-secondary)' }}>柱状对比</span>
+          </div>
+          <div style={chartWrapStyle}>
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart data={platformBarData} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
+                <CartesianGrid stroke={CHART_COLORS.grid} strokeDasharray="3 3" vertical={false} />
+                <XAxis
+                  dataKey="name"
+                  tick={{ fill: CHART_COLORS.text, fontSize: 11 }}
+                  axisLine={{ stroke: CHART_COLORS.grid }}
+                  tickLine={false}
+                  interval={0}
+                />
+                <YAxis
+                  tick={{ fill: CHART_COLORS.text, fontSize: 12 }}
+                  axisLine={false}
+                  tickLine={false}
+                  tickFormatter={formatCompact}
+                  width={44}
+                />
+                <Tooltip
+                  contentStyle={tooltipStyle}
+                  formatter={(value) => formatNumber(Number(value ?? 0))}
+                />
+                <Bar
+                  dataKey="reads"
+                  name="阅读"
+                  fill={CHART_COLORS.primary}
+                  radius={[4, 4, 0, 0]}
+                  maxBarSize={36}
+                />
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
+        </section>
+
+        <section style={sectionStyle}>
+          <div style={sectionHeaderStyle}>
+            <span style={{ fontSize: 15, fontWeight: 600 }}>平台 ROI</span>
+            <span style={{ fontSize: 13, color: 'var(--color-text-secondary)' }}>横向对比</span>
+          </div>
+          <div style={chartWrapStyle}>
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart
+                layout="vertical"
+                data={roiBarData}
+                margin={{ top: 8, right: 24, left: 8, bottom: 0 }}
+              >
+                <CartesianGrid stroke={CHART_COLORS.grid} strokeDasharray="3 3" horizontal={false} />
+                <XAxis
+                  type="number"
+                  domain={[0, 100]}
+                  tick={{ fill: CHART_COLORS.text, fontSize: 12 }}
+                  axisLine={{ stroke: CHART_COLORS.grid }}
+                  tickLine={false}
+                />
+                <YAxis
+                  type="category"
+                  dataKey="name"
+                  width={64}
+                  tick={{ fill: CHART_COLORS.text, fontSize: 12 }}
+                  axisLine={false}
+                  tickLine={false}
+                />
+                <Tooltip
+                  contentStyle={tooltipStyle}
+                  formatter={(value) => [`${Number(value ?? 0)} 分`, 'ROI']}
+                />
+                <Bar
+                  dataKey="roi"
+                  name="ROI"
+                  fill={CHART_COLORS.secondary}
+                  radius={[0, 4, 4, 0]}
+                  maxBarSize={18}
+                />
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
+        </section>
+      </div>
 
       <section style={sectionStyle}>
         <div style={sectionHeaderStyle}>

@@ -37,4 +37,47 @@ describe('demoReducer', () => {
     expect(s.topics).toEqual([])
     expect(s.posts).toEqual([])
   })
+
+  it('starts with preset accounts and restores them on reset', () => {
+    let s = createInitialState()
+    expect(s.accounts.length).toBe(6)
+    s = demoReducer(s, { type: 'DELETE_ACCOUNT', id: 'acc-wechat' })
+    expect(s.accounts.find((a) => a.id === 'acc-wechat')).toBeUndefined()
+    s = demoReducer(s, { type: 'RESET' })
+    expect(s.accounts.find((a) => a.id === 'acc-wechat')).toBeTruthy()
+  })
+
+  it('publish requires matching active account', () => {
+    let s = createInitialState()
+    s = demoReducer(s, { type: 'GENERATE_POSTS' })
+    const wechat = s.posts.find((p) => p.platform === 'wechat')!
+    s = demoReducer(s, { type: 'PUBLISH_POST', postId: wechat.id, accountId: 'missing' })
+    expect(s.posts.find((p) => p.id === wechat.id)!.status).toBe('draft')
+    s = demoReducer(s, {
+      type: 'PUBLISH_POST',
+      postId: wechat.id,
+      accountId: 'acc-wechat',
+    })
+    const published = s.posts.find((p) => p.id === wechat.id)!
+    expect(published.status).toBe('published')
+    expect(published.accountName).toBe('WPS办公助手')
+  })
+
+  it('updates post title and body from edit console', () => {
+    let s = createInitialState()
+    s = demoReducer(s, { type: 'GENERATE_POSTS' })
+    const wechat = s.posts.find((p) => p.platform === 'wechat')!
+    s = demoReducer(s, {
+      type: 'UPDATE_POST',
+      postId: wechat.id,
+      patch: {
+        title: '改写后的标题',
+        body: '<p>深受欢迎的办公助手正文</p>',
+      },
+    })
+    const updated = s.posts.find((p) => p.id === wechat.id)!
+    expect(updated.title).toBe('改写后的标题')
+    expect(updated.body).toContain('深受欢迎')
+    expect(updated.complianceScore).toBeGreaterThanOrEqual(90)
+  })
 })

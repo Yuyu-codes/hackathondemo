@@ -35,11 +35,97 @@ button {
 }
 .page-enter { animation: fade-in 0.25s ease; }
 
+.dashboard-charts-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  gap: 20px;
+}
+
+@media (max-width: 900px) {
+  .dashboard-charts-row {
+    grid-template-columns: 1fr;
+  }
+}
+
 @keyframes pulse-score {
   0%, 100% { transform: scale(1); }
   50% { transform: scale(1.06); }
 }
 .score-flash { animation: pulse-score 0.45s ease; }
+
+/* TipTap rich text */
+.rich-text-editor {
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  overflow: hidden;
+  background: var(--color-surface);
+}
+.rich-text-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--color-border);
+  background: var(--color-bg);
+}
+.rich-text-editor .ProseMirror {
+  padding: 12px 14px;
+  font-size: 14px;
+  line-height: 1.7;
+  outline: none;
+  min-height: 180px;
+}
+.rich-text-editor .ProseMirror p {
+  margin: 0 0 0.75em;
+}
+.rich-text-editor .ProseMirror h2 {
+  font-size: 18px;
+  margin: 0.6em 0 0.4em;
+}
+.rich-text-editor .ProseMirror h3 {
+  font-size: 15px;
+  margin: 0.5em 0 0.35em;
+}
+.rich-text-editor .ProseMirror ul,
+.rich-text-editor .ProseMirror ol {
+  padding-left: 1.4em;
+  margin: 0 0 0.75em;
+}
+.rich-text-editor .ProseMirror blockquote {
+  margin: 0 0 0.75em;
+  padding-left: 12px;
+  border-left: 3px solid var(--color-primary);
+  color: var(--color-text-secondary);
+}
+.rich-text-editor .ProseMirror p.is-editor-empty:first-child::before {
+  color: var(--color-text-secondary);
+  content: attr(data-placeholder);
+  float: left;
+  height: 0;
+  pointer-events: none;
+}
+.rich-text-preview {
+  font-size: 14px;
+  line-height: 1.7;
+}
+.rich-text-preview p {
+  margin: 0 0 0.75em;
+}
+.rich-text-preview h2 {
+  font-size: 18px;
+  margin: 0.5em 0 0.35em;
+}
+.rich-text-preview ul,
+.rich-text-preview ol {
+  padding-left: 1.4em;
+  margin: 0 0 0.75em;
+}
+.rich-text-preview blockquote {
+  margin: 0 0 0.75em;
+  padding-left: 12px;
+  border-left: 3px solid var(--color-primary);
+  color: var(--color-text-secondary);
+}
 
 @keyframes spin {
   to { transform: rotate(360deg); }

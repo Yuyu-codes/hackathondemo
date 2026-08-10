@@ -1,11 +1,13 @@
 import { NavLink, Outlet } from 'react-router-dom'
 import { PRODUCT } from '../mock/product'
 import { useDemo } from '../store/DemoContext'
+import { AgentAssistant } from './AgentAssistant'
 
 const NAV_ITEMS = [
   { to: '/knowledge', label: '素材/知识库' },
   { to: '/trends', label: '热点雷达' },
   { to: '/matrix', label: '矩阵工坊' },
+  { to: '/accounts', label: '平台账号' },
   { to: '/calendar', label: '宣发日历' },
   { to: '/dashboard', label: '数据看板' },
 ] as const
@@ -96,6 +98,8 @@ export function AppShell() {
           </div>
         </main>
       </div>
+
+      <AgentAssistant />
     </div>
   )
 }

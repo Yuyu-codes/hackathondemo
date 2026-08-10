@@ -26,13 +26,20 @@ export interface FactRow {
   value: string
 }
 
+export type TrendBoard = 'overall' | 'platform' | 'industry'
+
 export interface TrendItem {
   id: string
+  /** 所属榜单，可同时出现在多个榜 */
+  boards: TrendBoard[]
   platform: string
+  /** 平台榜筛选用；总榜/行业榜可省略 */
+  platformKey?: Platform | 'general'
   title: string
   heat: number
   matchScore: number
   keywords: string[]
+  rank: number
 }
 
 export interface Topic {
@@ -59,6 +66,21 @@ export interface Post {
   complianceIssues: { rule: string; suggestion: string }[]
   publishAt?: string
   dayIndex?: number // 0-6 for calendar week
+  accountId?: string
+  accountName?: string
+}
+
+export type AccountStatus = 'active' | 'disabled'
+
+export interface PlatformAccount {
+  id: string
+  platform: Platform
+  platformLabel: string
+  accountName: string
+  password: string
+  followers: number
+  note?: string
+  status: AccountStatus
 }
 
 export interface MetricsSummary {
