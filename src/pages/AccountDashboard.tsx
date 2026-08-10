@@ -20,19 +20,20 @@ import { getAccountDashboardData } from '../mock/accountMetrics'
 import { useDemo } from '../store/DemoContext'
 
 const CHART_COLORS = {
-  primary: '#0f7b6c',
-  secondary: '#3aa99a',
-  tertiary: '#7bc4b8',
-  pie: ['#0f7b6c', '#3aa99a', '#a8d5cd'],
-  grid: '#e5e6eb',
-  text: '#646a73',
+  primary: '#e8784a',
+  secondary: '#f0a08a',
+  tertiary: '#e8b4bc',
+  pie: ['#e8784a', '#f0a08a', '#e8b4bc'],
+  grid: '#f5d0c8',
+  text: '#78716c',
 }
 
 const sectionStyle: CSSProperties = {
   background: 'var(--color-surface)',
   border: '1px solid var(--color-border)',
-  borderRadius: 8,
+  borderRadius: 16,
   overflow: 'hidden',
+  boxShadow: 'var(--shadow-card)',
 }
 
 const sectionHeaderStyle: CSSProperties = {
@@ -143,7 +144,7 @@ export default function AccountDashboard() {
               ← 返回账号列表
             </Link>
           </div>
-          <h1 style={{ margin: 0, fontSize: 20, fontWeight: 600 }}>
+          <h1 style={{ margin: 0, fontSize: 26, fontWeight: 700, color: 'var(--color-text)', letterSpacing: '-0.02em' }}>
             @{account.accountName}
             <span
               style={{

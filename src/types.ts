@@ -17,7 +17,7 @@ export interface Product {
 export interface Asset {
   id: string
   name: string
-  type: 'doc' | 'ppt'
+  type: 'doc' | 'ppt' | 'text'
   sizeLabel: string
 }
 

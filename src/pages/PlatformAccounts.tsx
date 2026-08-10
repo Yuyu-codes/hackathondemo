@@ -1,5 +1,15 @@
 import { useMemo, useState, type CSSProperties, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
+import {
+  Bar,
+  BarChart,
+  CartesianGrid,
+  Cell,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from 'recharts'
 import { StatusBadge } from '../components/StatusBadge'
 import { useDemo } from '../store/DemoContext'
 import type { AccountStatus, Platform, PlatformAccount } from '../types'
@@ -26,8 +36,9 @@ const emptyForm = (): Omit<PlatformAccount, 'id'> => ({
 const sectionStyle: CSSProperties = {
   background: 'var(--color-surface)',
   border: '1px solid var(--color-border)',
-  borderRadius: 8,
+  borderRadius: 16,
   overflow: 'hidden',
+  boxShadow: 'var(--shadow-card)',
 }
 
 const sectionHeaderStyle: CSSProperties = {
@@ -85,15 +96,38 @@ const smallBtnStyle: CSSProperties = {
 const primaryBtnStyle: CSSProperties = {
   ...smallBtnStyle,
   border: 'none',
+  borderRadius: 12,
+  fontWeight: 700,
   background: 'var(--color-primary)',
   color: '#fff',
   padding: '8px 14px',
   fontSize: 13,
+  boxShadow: '0 6px 14px #e8784a40',
 }
 
 function formatFollowers(n: number): string {
   if (n >= 10000) return `${(n / 10000).toFixed(n % 10000 === 0 ? 0 : 1)}万`
   return n.toLocaleString('zh-CN')
+}
+
+function formatCompact(n: number): string {
+  if (n >= 10000) return `${(n / 10000).toFixed(1)}万`
+  if (n >= 1000) return `${(n / 1000).toFixed(1)}k`
+  return String(n)
+}
+
+const CHART_COLORS = {
+  active: '#e8784a',
+  disabled: '#d6d3d1',
+  grid: '#f5d0c8',
+  text: '#78716c',
+}
+
+const tooltipStyle = {
+  borderRadius: 6,
+  border: '1px solid var(--color-border)',
+  fontSize: 12,
+  boxShadow: 'none',
 }
 
 export default function PlatformAccounts() {
@@ -107,6 +141,22 @@ export default function PlatformAccounts() {
 
   const activeCount = useMemo(
     () => accounts.filter((a) => a.status === 'active').length,
+    [accounts],
+  )
+
+  const followerChartData = useMemo(
+    () =>
+      [...accounts]
+        .sort((a, b) => b.followers - a.followers)
+        .map((a) => ({
+          id: a.id,
+          name:
+            a.accountName.length > 8 ? `${a.accountName.slice(0, 8)}…` : a.accountName,
+          fullName: a.accountName,
+          platform: a.platformLabel,
+          followers: a.followers,
+          active: a.status === 'active',
+        })),
     [accounts],
   )
 
@@ -170,7 +220,7 @@ export default function PlatformAccounts() {
     <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
         <div>
-          <h1 style={{ margin: 0, fontSize: 20, fontWeight: 600 }}>平台账号管理</h1>
+          <h1 style={{ margin: 0, fontSize: 26, fontWeight: 700, color: 'var(--color-text)', letterSpacing: '-0.02em' }}>平台账号管理</h1>
           <p style={{ margin: '6px 0 0', fontSize: 13, color: 'var(--color-text-secondary)' }}>
             维护各平台投放账号；宣发日历模拟发布时需选择启用中的账号
           </p>
@@ -179,6 +229,60 @@ export default function PlatformAccounts() {
           启用 {activeCount} / 共 {accounts.length}
         </StatusBadge>
       </div>
+
+      {accounts.length > 0 && (
+        <section style={sectionStyle}>
+          <div style={sectionHeaderStyle}>
+            <span style={{ fontSize: 15, fontWeight: 600 }}>粉丝对比</span>
+            <span style={{ fontSize: 13, color: 'var(--color-text-secondary)' }}>
+              按粉丝数从高到低 · 灰色为停用账号
+            </span>
+          </div>
+          <div style={{ width: '100%', height: 240, padding: '8px 12px 16px' }}>
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart
+                data={followerChartData}
+                margin={{ top: 8, right: 12, left: 0, bottom: 4 }}
+              >
+                <CartesianGrid stroke={CHART_COLORS.grid} strokeDasharray="3 3" vertical={false} />
+                <XAxis
+                  dataKey="name"
+                  tick={{ fill: CHART_COLORS.text, fontSize: 11 }}
+                  axisLine={{ stroke: CHART_COLORS.grid }}
+                  tickLine={false}
+                  interval={0}
+                />
+                <YAxis
+                  tick={{ fill: CHART_COLORS.text, fontSize: 12 }}
+                  axisLine={false}
+                  tickLine={false}
+                  tickFormatter={formatCompact}
+                  width={48}
+                />
+                <Tooltip
+                  contentStyle={tooltipStyle}
+                  formatter={(value) => [formatFollowers(Number(value ?? 0)), '粉丝数']}
+                  labelFormatter={(_, payload) => {
+                    const row = payload?.[0]?.payload as
+                      | { fullName?: string; platform?: string }
+                      | undefined
+                    if (!row) return ''
+                    return `${row.fullName ?? ''}（${row.platform ?? ''}）`
+                  }}
+                />
+                <Bar dataKey="followers" name="粉丝数" radius={[4, 4, 0, 0]} maxBarSize={40}>
+                  {followerChartData.map((row) => (
+                    <Cell
+                      key={row.id}
+                      fill={row.active ? CHART_COLORS.active : CHART_COLORS.disabled}
+                    />
+                  ))}
+                </Bar>
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
+        </section>
+      )}
 
       <section style={sectionStyle}>
         <div style={sectionHeaderStyle}>

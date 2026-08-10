@@ -30,8 +30,9 @@ function statusVariant(status: PostStatus): 'neutral' | 'warning' | 'success' {
 const sectionStyle: CSSProperties = {
   background: 'var(--color-surface)',
   border: '1px solid var(--color-border)',
-  borderRadius: 8,
+  borderRadius: 16,
   overflow: 'hidden',
+  boxShadow: 'var(--shadow-card)',
 }
 
 const sectionHeaderStyle: CSSProperties = {
@@ -55,8 +56,11 @@ const smallBtnStyle: CSSProperties = {
 const primarySmallBtnStyle: CSSProperties = {
   ...smallBtnStyle,
   border: 'none',
+  borderRadius: 10,
+  fontWeight: 700,
   background: 'var(--color-primary)',
   color: '#fff',
+  boxShadow: '0 4px 10px #e8784a35',
 }
 
 const selectStyle: CSSProperties = {
@@ -81,6 +85,8 @@ export default function CampaignCalendar() {
   } | null>(null)
   const [selectedAccountId, setSelectedAccountId] = useState('')
   const [publishHint, setPublishHint] = useState<string | null>(null)
+
+  const [selectedDayIndex, setSelectedDayIndex] = useState<number | null>(null)
 
   const platforms = useMemo(() => {
     if (posts.length === 0) return FIXED_PLATFORMS
@@ -107,6 +113,17 @@ export default function CampaignCalendar() {
       (a) => a.platform === publishTarget.platform && a.status === 'active',
     )
   }, [accounts, publishTarget])
+
+  const dayAgenda = useMemo(() => {
+    if (selectedDayIndex === null) return []
+    return posts
+      .filter(
+        (p) =>
+          p.dayIndex === selectedDayIndex &&
+          (p.status === 'scheduled' || p.status === 'published'),
+      )
+      .sort((a, b) => a.platformLabel.localeCompare(b.platformLabel, 'zh-CN'))
+  }, [posts, selectedDayIndex])
 
   const postAt = (platform: Platform, dayIndex: number): Post | undefined =>
     posts.find((p) => p.platform === platform && p.dayIndex === dayIndex)
@@ -171,7 +188,7 @@ export default function CampaignCalendar() {
     <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
         <div>
-          <h1 style={{ margin: 0, fontSize: 20, fontWeight: 600 }}>宣发日历</h1>
+          <h1 style={{ margin: 0, fontSize: 26, fontWeight: 700, color: 'var(--color-text)', letterSpacing: '-0.02em' }}>宣发日历</h1>
           <p style={{ margin: '6px 0 0', fontSize: 13, color: 'var(--color-text-secondary)' }}>
             将矩阵内容排入本周日程，模拟发布时需选择平台账号
           </p>
@@ -272,10 +289,15 @@ export default function CampaignCalendar() {
         <>
           {drafts.length > 0 && (
             <section style={sectionStyle}>
-              <div style={sectionHeaderStyle}>
-                <span style={{ fontSize: 15, fontWeight: 600 }}>待排期草稿</span>
-                <span style={{ fontSize: 13, color: 'var(--color-text-secondary)' }}>
-                  点击「排到周一」等按钮，或选中后点击网格空格
+              <div
+                style={{
+                  ...sectionHeaderStyle,
+                  padding: '10px 14px',
+                }}
+              >
+                <span style={{ fontSize: 14, fontWeight: 600 }}>待排期草稿</span>
+                <span style={{ fontSize: 12, color: 'var(--color-text-secondary)' }}>
+                  下拉选择排期日，或选中后点击网格空格
                 </span>
               </div>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 0 }}>
@@ -287,39 +309,83 @@ export default function CampaignCalendar() {
                       onClick={() => setSelectedDraftId(post.id)}
                       style={{
                         display: 'flex',
-                        flexWrap: 'wrap',
+                        flexWrap: 'nowrap',
                         alignItems: 'center',
-                        gap: 10,
-                        padding: '12px 16px',
+                        gap: 8,
+                        padding: '6px 14px',
                         borderBottom: '1px solid var(--color-border)',
                         cursor: 'pointer',
                         background: isSelected ? 'var(--color-primary-soft)' : undefined,
+                        minHeight: 36,
                       }}
                     >
-                      <span style={{ fontSize: 13, color: 'var(--color-text-secondary)', minWidth: 64 }}>
+                      <span
+                        style={{
+                          fontSize: 12,
+                          color: 'var(--color-text-secondary)',
+                          flexShrink: 0,
+                          width: 56,
+                        }}
+                      >
                         {post.platformLabel}
                       </span>
-                      <span style={{ fontSize: 14, fontWeight: 500, flex: 1, minWidth: 120 }}>
+                      <span
+                        style={{
+                          fontSize: 13,
+                          fontWeight: 500,
+                          flex: 1,
+                          minWidth: 0,
+                          overflow: 'hidden',
+                          textOverflow: 'ellipsis',
+                          whiteSpace: 'nowrap',
+                        }}
+                        title={post.title}
+                      >
                         {post.title}
                       </span>
                       <StatusBadge variant="neutral">草稿</StatusBadge>
                       <div
-                        style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}
+                        style={{
+                          display: 'flex',
+                          flexWrap: 'nowrap',
+                          alignItems: 'center',
+                          gap: 6,
+                          flexShrink: 0,
+                        }}
                         onClick={(e) => e.stopPropagation()}
                       >
-                        {DAY_LABELS.map((label, dayIndex) => (
-                          <button
-                            key={label}
-                            type="button"
-                            style={smallBtnStyle}
-                            onClick={() => schedule(post.id, dayIndex)}
-                          >
-                            排到{label}
-                          </button>
-                        ))}
+                        <select
+                          aria-label={`为「${post.title}」选择排期日`}
+                          style={{
+                            ...selectStyle,
+                            minWidth: 108,
+                            padding: '3px 6px',
+                            fontSize: 12,
+                          }}
+                          value=""
+                          onChange={(e) => {
+                            const dayIndex = Number(e.target.value)
+                            if (Number.isNaN(dayIndex)) return
+                            schedule(post.id, dayIndex)
+                            e.target.value = ''
+                          }}
+                        >
+                          <option value="" disabled>
+                            选择排期日
+                          </option>
+                          {DAY_LABELS.map((label, dayIndex) => (
+                            <option key={label} value={dayIndex}>
+                              {label}
+                            </option>
+                          ))}
+                        </select>
                         <button
                           type="button"
-                          style={primarySmallBtnStyle}
+                          style={{
+                            ...primarySmallBtnStyle,
+                            padding: '3px 8px',
+                            fontSize: 12,
+                          }}
                           onClick={() =>
                             openPublish(post, post.dayIndex === undefined)
                           }
@@ -334,105 +400,259 @@ export default function CampaignCalendar() {
             </section>
           )}
 
-          <section style={sectionStyle}>
-            <div style={sectionHeaderStyle}>
-              <span style={{ fontSize: 15, fontWeight: 600 }}>本周排期</span>
-              <span style={{ fontSize: 13, color: 'var(--color-text-secondary)' }}>
-                {selectedDraft
-                  ? `已选「${selectedDraft.platformLabel}」草稿，点击对应行空格排期`
-                  : '7 天 × 多平台'}
-              </span>
-            </div>
-            <div style={{ overflowX: 'auto' }}>
-              <table
-                style={{
-                  width: '100%',
-                  borderCollapse: 'collapse',
-                  fontSize: 13,
-                  tableLayout: 'fixed',
-                  minWidth: 720,
-                }}
-              >
-                <thead>
-                  <tr>
-                    <th
-                      style={{
-                        ...headerCellStyle,
-                        width: 88,
-                        position: 'sticky',
-                        left: 0,
-                        zIndex: 1,
-                      }}
-                    >
-                      平台
-                    </th>
-                    {DAY_LABELS.map((label) => (
-                      <th key={label} style={headerCellStyle}>
-                        {label}
-                      </th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody>
-                  {platforms.map(({ platform, label }) => (
-                    <tr key={platform}>
-                      <td
+          <div
+            className="calendar-with-agenda"
+            style={{
+              display: 'grid',
+              gridTemplateColumns: 'minmax(0, 1fr) 260px',
+              gap: 12,
+              alignItems: 'stretch',
+            }}
+          >
+            <section style={sectionStyle}>
+              <div style={sectionHeaderStyle}>
+                <span style={{ fontSize: 15, fontWeight: 600 }}>本周排期</span>
+                <span style={{ fontSize: 13, color: 'var(--color-text-secondary)' }}>
+                  {selectedDraft
+                    ? `已选「${selectedDraft.platformLabel}」草稿，点击对应行空格排期`
+                    : '点击日程或表头查看当日详情'}
+                </span>
+              </div>
+              <div style={{ overflowX: 'auto' }}>
+                <table
+                  style={{
+                    width: '100%',
+                    borderCollapse: 'collapse',
+                    fontSize: 13,
+                    tableLayout: 'fixed',
+                    minWidth: 640,
+                  }}
+                >
+                  <thead>
+                    <tr>
+                      <th
                         style={{
-                          ...bodyCellStyle,
-                          fontWeight: 600,
-                          background: 'var(--color-surface)',
+                          ...headerCellStyle,
+                          width: 72,
                           position: 'sticky',
                           left: 0,
                           zIndex: 1,
                         }}
                       >
-                        {label}
-                      </td>
-                      {DAY_LABELS.map((_, dayIndex) => {
-                        const post = postAt(platform, dayIndex)
-                        const canDrop =
-                          !post &&
-                          selectedDraft !== null &&
-                          selectedDraft.platform === platform
-                        return (
-                          <td
-                            key={dayIndex}
-                            onClick={() => {
-                              if (!post && canDrop) handleEmptyCellClick(dayIndex, platform)
-                            }}
+                        平台
+                      </th>
+                      {DAY_LABELS.map((label, dayIndex) => (
+                        <th
+                          key={label}
+                          style={{
+                            ...headerCellStyle,
+                            cursor: 'pointer',
+                            background:
+                              selectedDayIndex === dayIndex
+                                ? 'var(--color-primary-soft)'
+                                : headerCellStyle.background,
+                            color:
+                              selectedDayIndex === dayIndex
+                                ? 'var(--color-primary)'
+                                : headerCellStyle.color,
+                          }}
+                          onClick={() => setSelectedDayIndex(dayIndex)}
+                          title={`查看${label}日程`}
+                        >
+                          {label}
+                        </th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {platforms.map(({ platform, label }) => (
+                      <tr key={platform}>
+                        <td
+                          style={{
+                            ...bodyCellStyle,
+                            fontWeight: 600,
+                            background: 'var(--color-surface)',
+                            position: 'sticky',
+                            left: 0,
+                            zIndex: 1,
+                          }}
+                        >
+                          {label}
+                        </td>
+                        {DAY_LABELS.map((_, dayIndex) => {
+                          const post = postAt(platform, dayIndex)
+                          const canDrop =
+                            !post &&
+                            selectedDraft !== null &&
+                            selectedDraft.platform === platform
+                          const daySelected = selectedDayIndex === dayIndex
+                          return (
+                            <td
+                              key={dayIndex}
+                              onClick={() => {
+                                if (post) {
+                                  setSelectedDayIndex(dayIndex)
+                                  return
+                                }
+                                if (canDrop) {
+                                  handleEmptyCellClick(dayIndex, platform)
+                                  setSelectedDayIndex(dayIndex)
+                                } else {
+                                  setSelectedDayIndex(dayIndex)
+                                }
+                              }}
+                              style={{
+                                ...bodyCellStyle,
+                                verticalAlign: 'top',
+                                minHeight: 64,
+                                height: 72,
+                                cursor: post || canDrop ? 'pointer' : 'pointer',
+                                background: daySelected
+                                  ? 'var(--color-primary-soft)'
+                                  : canDrop
+                                    ? 'rgba(230, 244, 241, 0.5)'
+                                    : undefined,
+                              }}
+                            >
+                              {post ? (
+                                <CellPost
+                                  post={post}
+                                  selected={daySelected}
+                                  onPublish={() => openPublish(post, false)}
+                                />
+                              ) : (
+                                <span
+                                  style={{
+                                    color: 'var(--color-text-secondary)',
+                                    fontSize: 12,
+                                    opacity: canDrop ? 0.9 : 0.45,
+                                  }}
+                                >
+                                  {canDrop ? '点击排期' : '—'}
+                                </span>
+                              )}
+                            </td>
+                          )
+                        })}
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </section>
+
+            <aside style={{ ...sectionStyle, display: 'flex', flexDirection: 'column', minHeight: 0 }}>
+              <div style={{ ...sectionHeaderStyle, padding: '10px 12px' }}>
+                <span style={{ fontSize: 14, fontWeight: 600 }}>
+                  {selectedDayIndex === null
+                    ? '当日日程'
+                    : `${DAY_LABELS[selectedDayIndex]}日程`}
+                </span>
+                {selectedDayIndex !== null && (
+                  <button
+                    type="button"
+                    style={{ ...smallBtnStyle, padding: '2px 8px', fontSize: 12 }}
+                    onClick={() => setSelectedDayIndex(null)}
+                  >
+                    清除
+                  </button>
+                )}
+              </div>
+              <div style={{ padding: '10px 12px', flex: 1, overflowY: 'auto' }}>
+                {selectedDayIndex === null ? (
+                  <div
+                    style={{
+                      fontSize: 12,
+                      color: 'var(--color-text-secondary)',
+                      lineHeight: 1.6,
+                    }}
+                  >
+                    点击日历中的日程或表头星期，在此查看当天全部排期。
+                  </div>
+                ) : dayAgenda.length === 0 ? (
+                  <div
+                    style={{
+                      fontSize: 12,
+                      color: 'var(--color-text-secondary)',
+                      lineHeight: 1.6,
+                    }}
+                  >
+                    {DAY_LABELS[selectedDayIndex]}暂无已排期内容。
+                  </div>
+                ) : (
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                    {dayAgenda.map((post) => (
+                      <div
+                        key={post.id}
+                        style={{
+                          border: '1px solid var(--color-border)',
+                          borderRadius: 6,
+                          padding: '8px 10px',
+                          background: 'var(--color-bg)',
+                        }}
+                      >
+                        <div
+                          style={{
+                            fontSize: 11,
+                            color: 'var(--color-text-secondary)',
+                            marginBottom: 4,
+                          }}
+                        >
+                          {post.platformLabel}
+                        </div>
+                        <div
+                          style={{
+                            fontSize: 13,
+                            fontWeight: 600,
+                            lineHeight: 1.4,
+                            marginBottom: 6,
+                          }}
+                        >
+                          {post.title}
+                        </div>
+                        {post.accountName && (
+                          <div
                             style={{
-                              ...bodyCellStyle,
-                              verticalAlign: 'top',
-                              minHeight: 72,
-                              cursor: canDrop ? 'pointer' : 'default',
-                              background: canDrop ? 'var(--color-primary-soft)' : undefined,
+                              fontSize: 11,
+                              color: 'var(--color-primary)',
+                              marginBottom: 6,
                             }}
                           >
-                            {post ? (
-                              <CellPost
-                                post={post}
-                                onPublish={() => openPublish(post, false)}
-                              />
-                            ) : (
-                              <span
-                                style={{
-                                  color: 'var(--color-text-secondary)',
-                                  fontSize: 12,
-                                  opacity: canDrop ? 0.9 : 0.45,
-                                }}
-                              >
-                                {canDrop ? '点击排期' : '—'}
-                              </span>
-                            )}
-                          </td>
-                        )
-                      })}
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </section>
+                            @{post.accountName}
+                          </div>
+                        )}
+                        <div
+                          style={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'space-between',
+                            gap: 6,
+                          }}
+                        >
+                          <StatusBadge variant={statusVariant(post.status)}>
+                            {STATUS_LABEL[post.status]}
+                          </StatusBadge>
+                          {post.status !== 'published' && (
+                            <button
+                              type="button"
+                              style={{
+                                ...primarySmallBtnStyle,
+                                padding: '2px 8px',
+                                fontSize: 11,
+                              }}
+                              onClick={() => openPublish(post, false)}
+                            >
+                              模拟发布
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </aside>
+          </div>
         </>
       )}
     </div>
@@ -449,19 +669,28 @@ const headerCellStyle: CSSProperties = {
 }
 
 const bodyCellStyle: CSSProperties = {
-  padding: '8px',
+  padding: '6px',
   borderBottom: '1px solid var(--color-border)',
   borderRight: '1px solid var(--color-border)',
   color: 'var(--color-text)',
-  height: 88,
+  height: 72,
 }
 
-function CellPost({ post, onPublish }: { post: Post; onPublish: () => void }) {
+function CellPost({
+  post,
+  selected,
+  onPublish,
+}: {
+  post: Post
+  selected?: boolean
+  onPublish: () => void
+}) {
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
       <div
         style={{
-          fontWeight: 500,
+          fontWeight: selected ? 600 : 500,
+          fontSize: 12,
           lineHeight: 1.35,
           display: '-webkit-box',
           WebkitLineClamp: 2,
@@ -472,13 +701,20 @@ function CellPost({ post, onPublish }: { post: Post; onPublish: () => void }) {
         {post.title}
       </div>
       {post.accountName && (
-        <span style={{ fontSize: 11, color: 'var(--color-primary)' }}>@{post.accountName}</span>
+        <span style={{ fontSize: 10, color: 'var(--color-primary)' }}>@{post.accountName}</span>
       )}
       <StatusBadge variant={statusVariant(post.status)}>
         {STATUS_LABEL[post.status]}
       </StatusBadge>
       {post.status !== 'published' && (
-        <button type="button" style={primarySmallBtnStyle} onClick={onPublish}>
+        <button
+          type="button"
+          style={{ ...primarySmallBtnStyle, padding: '2px 6px', fontSize: 11 }}
+          onClick={(e) => {
+            e.stopPropagation()
+            onPublish()
+          }}
+        >
           模拟发布
         </button>
       )}

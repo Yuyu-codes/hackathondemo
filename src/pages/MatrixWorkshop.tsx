@@ -31,8 +31,9 @@ const tdStyle: CSSProperties = {
 const sectionStyle: CSSProperties = {
   background: 'var(--color-surface)',
   border: '1px solid var(--color-border)',
-  borderRadius: 8,
+  borderRadius: 16,
   overflow: 'hidden',
+  boxShadow: 'var(--shadow-card)',
 }
 
 const sectionHeaderStyle: CSSProperties = {
@@ -67,8 +68,11 @@ const smallBtnStyle: CSSProperties = {
 const primaryBtnStyle: CSSProperties = {
   ...smallBtnStyle,
   border: 'none',
+  borderRadius: 12,
+  fontWeight: 700,
   background: 'var(--color-primary)',
   color: '#fff',
+  boxShadow: '0 6px 14px #e8784a40',
 }
 
 export default function MatrixWorkshop() {
@@ -162,7 +166,7 @@ export default function MatrixWorkshop() {
     <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
         <div>
-          <h1 style={{ margin: 0, fontSize: 20, fontWeight: 600 }}>矩阵工坊</h1>
+          <h1 style={{ margin: 0, fontSize: 26, fontWeight: 700, color: 'var(--color-text)', letterSpacing: '-0.02em' }}>矩阵工坊</h1>
           <p style={{ margin: '6px 0 0', fontSize: 13, color: 'var(--color-text-secondary)' }}>
             生成多平台内容后，可在右侧操作台用富文本编辑并保存
           </p>
@@ -240,7 +244,9 @@ export default function MatrixWorkshop() {
           <div
             style={{
               display: 'grid',
-              gridTemplateColumns: selectedPost ? 'minmax(280px, 0.9fr) minmax(0, 1.1fr)' : '1fr',
+              gridTemplateColumns: selectedPost
+                ? 'minmax(260px, 0.55fr) minmax(0, 1.45fr)'
+                : '1fr',
               gap: 0,
               minHeight: 320,
             }}

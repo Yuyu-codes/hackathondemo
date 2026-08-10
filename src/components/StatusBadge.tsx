@@ -3,10 +3,10 @@ import type { ReactNode } from 'react'
 type StatusVariant = 'success' | 'warning' | 'danger' | 'neutral'
 
 const VARIANT_STYLES: Record<StatusVariant, { bg: string; color: string }> = {
-  success: { bg: 'var(--color-primary-soft)', color: 'var(--color-success)' },
-  warning: { bg: '#fff7e6', color: 'var(--color-warning)' },
-  danger: { bg: '#fff2e8', color: 'var(--color-danger)' },
-  neutral: { bg: 'var(--color-bg)', color: 'var(--color-text-secondary)' },
+  success: { bg: 'var(--color-success-soft)', color: 'var(--color-success)' },
+  warning: { bg: 'var(--color-warning-soft)', color: 'var(--color-warning)' },
+  danger: { bg: '#fef2f2', color: 'var(--color-danger)' },
+  neutral: { bg: 'var(--color-primary-soft)', color: 'var(--color-text-muted)' },
 }
 
 interface StatusBadgeProps {
@@ -20,10 +20,10 @@ export function StatusBadge({ variant = 'neutral', children }: StatusBadgeProps)
     <span
       style={{
         display: 'inline-block',
-        padding: '2px 8px',
-        borderRadius: 4,
+        padding: '2px 10px',
+        borderRadius: 'var(--radius-pill)',
         fontSize: 12,
-        fontWeight: 500,
+        fontWeight: 600,
         lineHeight: '20px',
         background: bg,
         color,

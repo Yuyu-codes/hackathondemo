@@ -27,15 +27,16 @@ export function LoadingButton({
         alignItems: 'center',
         justifyContent: 'center',
         gap: 8,
-        padding: '8px 16px',
+        padding: '10px 16px',
         border: 'none',
-        borderRadius: 6,
-        fontSize: 14,
-        fontWeight: 500,
+        borderRadius: 12,
+        fontSize: 13,
+        fontWeight: 700,
         background: isDisabled ? 'var(--color-border)' : 'var(--color-primary)',
         color: isDisabled ? 'var(--color-text-secondary)' : '#fff',
         cursor: isDisabled ? 'not-allowed' : 'pointer',
-        transition: 'background 0.15s ease',
+        boxShadow: isDisabled ? 'none' : '0 6px 14px #e8784a40',
+        transition: 'background 0.15s ease, box-shadow 0.15s ease',
       }}
     >
       {loading && (

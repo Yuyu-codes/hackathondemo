@@ -42,8 +42,9 @@ const tdStyle: CSSProperties = {
 const sectionStyle: CSSProperties = {
   background: 'var(--color-surface)',
   border: '1px solid var(--color-border)',
-  borderRadius: 8,
+  borderRadius: 16,
   overflow: 'hidden',
+  boxShadow: 'var(--shadow-card)',
 }
 
 const sectionHeaderStyle: CSSProperties = {
@@ -70,7 +71,7 @@ const chipStyle = (active: boolean): CSSProperties => ({
   padding: '5px 12px',
   fontSize: 12,
   fontWeight: active ? 600 : 500,
-  borderRadius: 4,
+  borderRadius: 999,
   border: active ? '1px solid var(--color-primary)' : '1px solid var(--color-border)',
   background: active ? 'var(--color-primary-soft)' : 'var(--color-surface)',
   color: active ? 'var(--color-primary)' : 'var(--color-text-secondary)',
@@ -107,7 +108,7 @@ export default function TrendRadar() {
     <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
         <div>
-          <h1 style={{ margin: 0, fontSize: 20, fontWeight: 600 }}>热点雷达</h1>
+          <h1 style={{ margin: 0, fontSize: 26, fontWeight: 700, color: 'var(--color-text)', letterSpacing: '-0.02em' }}>热点雷达</h1>
           <p style={{ margin: '6px 0 0', fontSize: 13, color: 'var(--color-text-secondary)' }}>
             总榜 / 平台榜 / 行业榜多榜切换，最多勾选 3 条（可跨榜）生成选题
           </p>

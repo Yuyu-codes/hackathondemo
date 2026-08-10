@@ -25,18 +25,19 @@ const STAT_LABELS: { key: 'impressions' | 'reads' | 'engagement' | 'followers' |
 ]
 
 const CHART_COLORS = {
-  primary: '#0f7b6c',
-  secondary: '#3aa99a',
-  tertiary: '#7bc4b8',
-  grid: '#e5e6eb',
-  text: '#646a73',
+  primary: '#e8784a',
+  secondary: '#f0a08a',
+  tertiary: '#e8b4bc',
+  grid: '#f5d0c8',
+  text: '#78716c',
 }
 
 const sectionStyle: CSSProperties = {
   background: 'var(--color-surface)',
   border: '1px solid var(--color-border)',
-  borderRadius: 8,
+  borderRadius: 16,
   overflow: 'hidden',
+  boxShadow: 'var(--shadow-card)',
 }
 
 const sectionHeaderStyle: CSSProperties = {
@@ -156,7 +157,7 @@ export default function DataDashboard() {
     <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
         <div>
-          <h1 style={{ margin: 0, fontSize: 20, fontWeight: 600 }}>数据看板</h1>
+          <h1 style={{ margin: 0, fontSize: 26, fontWeight: 700, color: 'var(--color-text)', letterSpacing: '-0.02em' }}>数据看板</h1>
           <p style={{ margin: '6px 0 0', fontSize: 13, color: 'var(--color-text-secondary)' }}>
             汇总假数据指标与图表，生成 AI 复盘结论与下周重心
           </p>

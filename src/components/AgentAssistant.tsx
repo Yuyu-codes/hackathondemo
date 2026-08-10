@@ -23,6 +23,7 @@ const QUICK_PROMPTS = [
   { label: '如何生成矩阵？', path: '/matrix' },
   { label: '账号与发布', path: '/accounts' },
   { label: '看数据看板', path: '/dashboard' },
+  { label: '舆情怎么看？', path: '/sentiment' },
 ] as const
 
 const FAB_SIZE = 52
@@ -81,6 +82,9 @@ function mockReply(input: string, path: string): string {
   }
   if (/看板|数据|复盘|图表|roi/.test(q)) {
     return '「数据看板」有核心指标、近 7 日趋势、分平台柱状图与 ROI 条，还可生成 AI 复盘结论。'
+  }
+  if (/舆情|评论|情绪|负面/.test(q)) {
+    return '「舆情监控」可选择平台账号，一键 AI 拉取评论分析：看情绪分布、热词、负面率对比，并展开单条 AI 摘要。'
   }
   if (/你好|帮助|怎么用|演示/.test(q)) {
     return '我是矩阵宣发 Agent。可按链路演示：知识库 → 热点 → 矩阵编辑 → 账号 → 日历发布 → 看板复盘。点下方快捷语即可跳转。'
@@ -256,13 +260,13 @@ export function AgentAssistant() {
     height: FAB_SIZE,
     borderRadius: '50%',
     border: 'none',
-    background: 'var(--color-primary)',
+    background: 'var(--gradient-brand)',
     color: '#fff',
     fontSize: 13,
     fontWeight: 700,
     boxShadow: dragging
-      ? '0 12px 28px rgba(15, 123, 108, 0.45)'
-      : '0 8px 24px rgba(15, 123, 108, 0.35)',
+      ? '0 12px 28px #e8784a66'
+      : 'var(--shadow-fab)',
     cursor: dragging ? 'grabbing' : 'grab',
     display: 'flex',
     alignItems: 'center',
@@ -286,8 +290,8 @@ export function AgentAssistant() {
             height: panel.height,
             background: 'var(--color-surface)',
             border: '1px solid var(--color-border)',
-            borderRadius: 12,
-            boxShadow: '0 16px 40px rgba(31, 35, 41, 0.16)',
+            borderRadius: 16,
+            boxShadow: '0 16px 40px #be123c22',
             display: 'flex',
             flexDirection: 'column',
             overflow: 'hidden',
