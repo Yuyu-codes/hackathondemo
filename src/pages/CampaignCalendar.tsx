@@ -138,7 +138,7 @@ export default function CampaignCalendar() {
       (a) => a.platform === post.platform && a.status === 'active',
     )
     if (eligible.length === 0) {
-      setPublishHint(`「${post.platformLabel}」暂无启用账号，请先到平台账号页添加`)
+      setPublishHint(`「${post.platformLabel}」暂无启用账号，请先到账号管理页添加`)
       setPublishTarget(null)
       return
     }
@@ -188,9 +188,9 @@ export default function CampaignCalendar() {
     <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
         <div>
-          <h1 style={{ margin: 0, fontSize: 26, fontWeight: 700, color: 'var(--color-text)', letterSpacing: '-0.02em' }}>宣发日历</h1>
+          <h1 style={{ margin: 0, fontSize: 26, fontWeight: 700, color: 'var(--color-text)', letterSpacing: '-0.02em' }}>发布日历</h1>
           <p style={{ margin: '6px 0 0', fontSize: 13, color: 'var(--color-text-secondary)' }}>
-            将矩阵内容排入本周日程，模拟发布时需选择平台账号
+            将矩阵内容排入本周日程，模拟发布时需选择账号
           </p>
         </div>
         <StatusBadge variant={publishedCount > 0 ? 'success' : posts.length > 0 ? 'warning' : 'neutral'}>
@@ -212,7 +212,7 @@ export default function CampaignCalendar() {
           }}
         >
           {publishHint}
-          {publishHint.includes('平台账号') && (
+          {publishHint.includes('账号管理') && (
             <>
               {' · '}
               <Link to="/accounts" style={{ color: 'var(--color-primary)', fontWeight: 600 }}>
@@ -244,7 +244,7 @@ export default function CampaignCalendar() {
               <span style={{ fontSize: 13, color: 'var(--color-text-secondary)' }}>
                 无可用启用账号，请先到
                 <Link to="/accounts" style={{ color: 'var(--color-primary)', margin: '0 4px' }}>
-                  平台账号
+                  账号管理
                 </Link>
                 添加
               </span>
@@ -282,7 +282,7 @@ export default function CampaignCalendar() {
               color: 'var(--color-text-secondary)',
             }}
           >
-            请先在「矩阵工坊」生成内容，再回到此处排期与发布
+            请先在「内容创作」生成内容，再回到此处排期与发布
           </div>
         </section>
       ) : (

@@ -190,7 +190,7 @@ export default function KnowledgeBase() {
               letterSpacing: '-0.02em',
             }}
           >
-            素材/知识库
+            素材库
           </h1>
           <p style={{ margin: '6px 0 0', fontSize: 13, color: 'var(--color-text-secondary)' }}>
             {PRODUCT.tagline}

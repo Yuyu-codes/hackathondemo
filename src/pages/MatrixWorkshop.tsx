@@ -166,7 +166,7 @@ export default function MatrixWorkshop() {
     <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
         <div>
-          <h1 style={{ margin: 0, fontSize: 26, fontWeight: 700, color: 'var(--color-text)', letterSpacing: '-0.02em' }}>矩阵工坊</h1>
+          <h1 style={{ margin: 0, fontSize: 26, fontWeight: 700, color: 'var(--color-text)', letterSpacing: '-0.02em' }}>内容创作</h1>
           <p style={{ margin: '6px 0 0', fontSize: 13, color: 'var(--color-text-secondary)' }}>
             生成多平台内容后，可在右侧操作台用富文本编辑并保存
           </p>
@@ -191,7 +191,7 @@ export default function MatrixWorkshop() {
               color: 'var(--color-text-secondary)',
             }}
           >
-            尚未从热点雷达生成选题。点击「一键生成矩阵」将按默认选题输出 6 平台内容。
+            尚未从热点选题生成选题。点击「一键生成矩阵」将按默认选题输出 6 平台内容。
           </div>
         ) : (
           <table style={tableStyle}>

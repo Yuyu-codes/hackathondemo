@@ -4,13 +4,13 @@ import { useDemo } from '../store/DemoContext'
 import { AgentAssistant } from './AgentAssistant'
 
 const NAV_ITEMS = [
-  { to: '/knowledge', label: '素材/知识库' },
-  { to: '/trends', label: '热点雷达' },
-  { to: '/matrix', label: '矩阵工坊' },
-  { to: '/accounts', label: '平台账号' },
-  { to: '/calendar', label: '宣发日历' },
-  { to: '/dashboard', label: '数据看板' },
-  { to: '/sentiment', label: '舆情监控' },
+  { to: '/knowledge', label: '素材库' },
+  { to: '/trends', label: '热点选题' },
+  { to: '/matrix', label: '内容创作' },
+  { to: '/accounts', label: '账号管理' },
+  { to: '/calendar', label: '发布日历' },
+  { to: '/dashboard', label: '效果看板' },
+  { to: '/sentiment', label: '舆情监测' },
 ] as const
 
 export function AppShell() {
@@ -44,10 +44,10 @@ export function AppShell() {
             />
             <div style={{ minWidth: 0 }}>
               <div style={{ fontSize: 18, fontWeight: 700, color: 'var(--color-text)', lineHeight: 1.2 }}>
-                矩阵宣发
+                声浪矩阵
               </div>
               <div style={{ marginTop: 2, fontSize: 12, color: 'var(--color-primary)', fontWeight: 500 }}>
-                AI 社媒宣发工作台
+                让好内容掀起声浪
               </div>
             </div>
           </div>

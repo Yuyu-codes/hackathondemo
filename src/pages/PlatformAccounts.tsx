@@ -220,9 +220,9 @@ export default function PlatformAccounts() {
     <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
         <div>
-          <h1 style={{ margin: 0, fontSize: 26, fontWeight: 700, color: 'var(--color-text)', letterSpacing: '-0.02em' }}>平台账号管理</h1>
+          <h1 style={{ margin: 0, fontSize: 26, fontWeight: 700, color: 'var(--color-text)', letterSpacing: '-0.02em' }}>账号管理</h1>
           <p style={{ margin: '6px 0 0', fontSize: 13, color: 'var(--color-text-secondary)' }}>
-            维护各平台投放账号；宣发日历模拟发布时需选择启用中的账号
+            维护各平台投放账号；发布日历模拟发布时需选择启用中的账号
           </p>
         </div>
         <StatusBadge variant={activeCount > 0 ? 'success' : 'warning'}>

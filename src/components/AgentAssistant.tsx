@@ -18,11 +18,11 @@ type ChatMessage = {
 }
 
 const QUICK_PROMPTS = [
-  { label: '怎么用知识库？', path: '/knowledge' },
-  { label: '热点榜单怎么选？', path: '/trends' },
-  { label: '如何生成矩阵？', path: '/matrix' },
+  { label: '怎么用素材库？', path: '/knowledge' },
+  { label: '热点选题怎么选？', path: '/trends' },
+  { label: '如何内容创作？', path: '/matrix' },
   { label: '账号与发布', path: '/accounts' },
-  { label: '看数据看板', path: '/dashboard' },
+  { label: '看效果看板', path: '/dashboard' },
   { label: '舆情怎么看？', path: '/sentiment' },
 ] as const
 
@@ -66,36 +66,36 @@ function loadPos(): { x: number; y: number } {
 function mockReply(input: string, path: string): string {
   const q = input.toLowerCase()
   if (/知识库|素材|事实表|上传/.test(q)) {
-    return '去「素材/知识库」上传产品资料，系统会抽出事实表，后续文案参数都以它为准，避免 AI 编造。需要的话我可以带你跳转。'
+    return '去「素材库」上传产品资料或填写文字描述，系统会抽出事实表，后续文案参数都以它为准，避免 AI 编造。需要的话我可以带你跳转。'
   }
   if (/热点|榜|选题|雷达/.test(q)) {
-    return '「热点雷达」支持总榜、平台榜、行业榜。勾选最多 3 条热点后点「生成选题」，可跨榜累计选择。'
+    return '「热点选题」支持总榜、平台榜、行业榜。勾选最多 3 条热点后点「生成选题」，可跨榜累计选择。'
   }
-  if (/矩阵|工坊|生成|富文本|编辑|合规/.test(q)) {
-    return '在「矩阵工坊」一键生成 6 平台内容；点开右侧操作台可富文本编辑标题/正文，合规分偏低时可用「一键改写」。'
+  if (/矩阵|工坊|生成|富文本|编辑|合规|创作/.test(q)) {
+    return '在「内容创作」一键生成 6 平台内容；点开右侧操作台可富文本编辑标题/正文，合规分偏低时可用「一键改写」。'
   }
   if (/账号|密码|粉丝|发布/.test(q)) {
-    return '「平台账号」可维护各平台账号；日历「模拟发布」必须选择同平台启用账号。点账号行的「数据」可看单账号看板。'
+    return '「账号管理」可维护各平台账号；发布日历「模拟发布」必须选择同平台启用账号。点账号行的「数据」可看单账号看板。'
   }
   if (/日历|排期/.test(q)) {
-    return '「宣发日历」把草稿排到本周格子，模拟发布时选择账号，发布后格子会显示 @账号名。'
+    return '「发布日历」把草稿排到本周格子，模拟发布时选择账号，发布后格子会显示 @账号名。'
   }
-  if (/看板|数据|复盘|图表|roi/.test(q)) {
-    return '「数据看板」有核心指标、近 7 日趋势、分平台柱状图与 ROI 条，还可生成 AI 复盘结论。'
+  if (/看板|数据|复盘|图表|roi|效果/.test(q)) {
+    return '「效果看板」有核心指标、近 7 日趋势、分平台柱状图与 ROI 条，还可生成 AI 复盘结论。'
   }
-  if (/舆情|评论|情绪|负面/.test(q)) {
-    return '「舆情监控」可选择平台账号，一键 AI 拉取评论分析：看情绪分布、热词、负面率对比，并展开单条 AI 摘要。'
+  if (/舆情|评论|情绪|负面|监测/.test(q)) {
+    return '「舆情监测」可选择平台账号，一键 AI 拉取评论分析：看情绪分布、热词、负面率对比，并展开单条 AI 摘要。'
   }
   if (/你好|帮助|怎么用|演示/.test(q)) {
-    return '我是矩阵宣发 Agent。可按链路演示：知识库 → 热点 → 矩阵编辑 → 账号 → 日历发布 → 看板复盘。点下方快捷语即可跳转。'
+    return '我是声浪矩阵 Agent。可按链路演示：素材库 → 热点选题 → 内容创作 → 账号管理 → 发布日历 → 效果看板 → 舆情监测。点下方快捷语即可跳转。'
   }
   if (path.includes('matrix')) {
-    return '当前在矩阵工坊：先生成内容，再点某条打开操作台编辑。还有具体问题可以继续问我。'
+    return '当前在内容创作：先生成内容，再点某条打开操作台编辑。还有具体问题可以继续问我。'
   }
   if (path.includes('trends')) {
-    return '当前在热点雷达：切换总榜/平台榜/行业榜，勾选后生成选题即可。'
+    return '当前在热点选题：切换总榜/平台榜/行业榜，勾选后生成选题即可。'
   }
-  return '我可以协助演示各模块用法。试试问：知识库、热点榜、矩阵编辑、账号发布、数据看板；或点快捷跳转。'
+  return '我可以协助演示各模块用法。试试问：素材库、热点选题、内容创作、账号发布、效果看板；或点快捷跳转。'
 }
 
 function panelPlacement(fab: { x: number; y: number }) {
@@ -126,7 +126,7 @@ export function AgentAssistant() {
     {
       id: 'welcome',
       role: 'assistant',
-      text: '你好，我是矩阵宣发 Agent。可解答演示流程，或一键跳转到对应工作台。按住图标可拖动位置。',
+      text: '你好，我是声浪矩阵 Agent。可解答演示流程，或一键跳转到对应工作台。按住图标可拖动位置。',
     },
   ])
   const listRef = useRef<HTMLDivElement>(null)
@@ -297,7 +297,7 @@ export function AgentAssistant() {
             overflow: 'hidden',
           }}
           role="dialog"
-          aria-label="矩阵宣发 Agent 助手"
+          aria-label="声浪矩阵 Agent 助手"
           className="page-enter"
         >
           <div
